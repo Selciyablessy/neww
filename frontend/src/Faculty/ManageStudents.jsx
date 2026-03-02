@@ -1,6 +1,8 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import logo from "../assets/gradlink-dark.png"; // ✅ for dark header (#061E29)
+import { useTheme } from "../context/ThemeContext";
+import logoDark from "../assets/darktheme.png";
+import logoLight from "../assets/gradlink-dark.png";
 import {
   FiEye,
   FiUsers,
@@ -14,21 +16,11 @@ import {
 const ManageStudents = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const { colors } = useTheme();
 
-  /* ========================== 🎨 THEME ========================== */
-  const colors = {
-    primary: "#041822",
-    secondary: "#1D546D",
-    accent: "#5F9598",
-    background: "#F4F6F8",
-    card: "#FFFFFF",
-    border: "#E5E7EB",
-    textLight: "#64748B",
-    navText: "#E2E8F0",
-    success: "#10B981",
-    warning: "#F59E0B",
-    danger: "#EF4444",
-  };
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   /* ========================== 🧠 STATES ========================== */
   const [search, setSearch] = useState("");
@@ -119,7 +111,7 @@ const ManageStudents = () => {
   const styles = {
     page: {
       fontFamily: "Segoe UI, sans-serif",
-      background: colors.background,
+      background: colors.bg,
       minHeight: "100vh",
     },
     container: {
@@ -128,7 +120,7 @@ const ManageStudents = () => {
       padding: "0 24px",
     },
     header: {
-      background: colors.primary,
+      background: "#041822",
       borderBottom: `1px solid ${colors.border}`,
     },
     card: {
@@ -169,22 +161,25 @@ const ManageStudents = () => {
           }}
         >
           <div
-  onClick={() => navigate("/faculty-dashboard")}
-  style={{
-    display: "flex",
-    alignItems: "center",
-    cursor: "pointer",
-  }}
->
-  <img
-    src={logo}
-    alt="GradLink Logo"
-    style={{
-      height: "48px",
-      objectFit: "contain",
-    }}
-  />
-</div>
+            onClick={() => navigate("/faculty-dashboard")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              cursor: "pointer",
+              gap: "8px",
+            }}
+          >
+            <img
+              src={logoLight}
+              alt="GradLink"
+              style={{
+                height: "48px",
+                width: "auto",
+                objectFit: "contain",
+                display: "block",
+              }}
+            />
+          </div>
 
           <nav
             style={{
@@ -206,7 +201,7 @@ const ManageStudents = () => {
                     alignItems: "center",
                     gap: "8px",
                     cursor: "pointer",
-                    color: isActive ? colors.accent : colors.navText,
+                    color: isActive ? colors.accent : "#E2E8F0",
                     fontWeight: isActive ? "600" : "500",
                     borderBottom: isActive
                       ? `2px solid ${colors.accent}`
@@ -230,7 +225,7 @@ const ManageStudents = () => {
         {/* HERO SECTION */}
         <div
           style={{
-            background: "#FFFFFF",
+            background: colors.card,
             borderRadius: "16px",
             border: `1px solid ${colors.border}`,
             padding: "28px",
@@ -238,12 +233,12 @@ const ManageStudents = () => {
             boxShadow: "0 6px 18px rgba(0,0,0,0.04)",
           }}
         >
-          <h1 style={{ margin: 0, fontSize: "28px", color: colors.primary }}>
+          <h1 style={{ margin: 0, fontSize: "28px", color: colors.textPrimary }}>
             Centralized Academic & Alumni Data Management
           </h1>
           <p
             style={{
-              color: colors.textLight,
+              color: colors.textPrimary,
               marginTop: "10px",
               fontSize: "15px",
               lineHeight: "1.6",
@@ -258,7 +253,7 @@ const ManageStudents = () => {
         </div>
 
         {/* DEPARTMENT OVERVIEW */}
-        <h2 style={{ color: colors.primary, marginBottom: "16px" }}>
+        <h2 style={{ color: colors.textPrimary, marginBottom: "16px" }}>
           Department Overview
         </h2>
 

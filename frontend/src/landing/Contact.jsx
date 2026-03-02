@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import logo from "../assets/gradlink-light.png";
+import logo from "../assets/gradlink-dark.png";
 const Contact = () => {
   const navigate = useNavigate();
 
@@ -57,7 +57,7 @@ const Contact = () => {
       {/* ================= HEADER ================= */}
       <div
         style={{
-          backgroundColor: "white",
+          background:"#041822",
           boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
           padding: "16px 30px",
           position: "sticky",
@@ -106,7 +106,7 @@ const Contact = () => {
                 style={{
                   cursor: "pointer",
                   fontWeight: "500",
-                  color: item.name === "Contact" ? "#1B3A52" : "#333",
+                  color: item.name === "Contact" ? "#1B3A52" : "#d6e0ea",
                   position: "relative",
                   paddingBottom: "5px"
                 }}

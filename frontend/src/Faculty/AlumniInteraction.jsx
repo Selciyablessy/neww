@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import logo from "../assets/gradlink-dark.png";
+import { useTheme } from "../context/ThemeContext";
+import logoDark from "../assets/darktheme.png";
+import logoLight from "../assets/gradlink-dark.png";
 import {
   FiUserPlus,
   FiUsers,
@@ -15,22 +17,12 @@ import ChatBox from "../components/ChatBox";
 
 const AlumniInteraction = () => {
   const navigate = useNavigate();
-  const location = useLocation(); // ⭐ for active underline
+  const location = useLocation();
+  const { colors } = useTheme();
 
-  /* ========================== 🎨 THEME ========================== */
-  const colors = {
-    primary: "#041822",
-    secondary: "#1D546D",
-    accent: "#5F9598",
-    background: "#F4F6F8",
-    card: "#FFFFFF",
-    border: "#E5E7EB",
-    textLight: "#64748B",
-    navText: "#E2E8F0",
-    success: "#10B981",
-    warning: "#F59E0B",
-    danger: "#EF4444",
-  };
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   /* ========================== 🧠 CHAT STATES ========================== */
   const [selectedAlumni, setSelectedAlumni] = useState(null);
@@ -160,7 +152,7 @@ const AlumniInteraction = () => {
   const styles = {
     page: {
       fontFamily: "Segoe UI, sans-serif",
-      background: colors.background,
+      background: colors.bg,
       minHeight: "100vh",
     },
     container: {
@@ -169,7 +161,7 @@ const AlumniInteraction = () => {
       padding: "0 24px",
     },
     header: {
-      background: colors.primary,
+      background: "#041822",
       borderBottom: `1px solid ${colors.border}`,
     },
     card: {
@@ -201,25 +193,26 @@ const AlumniInteraction = () => {
             justifyContent: "space-between",
           }}
         >
-          {/* Logo */}
-         {/* Logo */}
-<div
-  onClick={() => navigate("/faculty-dashboard")}
-  style={{
-    display: "flex",
-    alignItems: "center",
-    cursor: "pointer",
-  }}
->
-  <img
-    src={logo}
-    alt="GradLink Logo"
-    style={{
-      height: "48px",
-      objectFit: "contain",
-    }}
-  />
-</div>
+          <div
+            onClick={() => navigate("/faculty-dashboard")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              cursor: "pointer",
+              gap: "8px",
+            }}
+          >
+            <img
+              src={logoLight}
+              alt="GradLink"
+              style={{
+                height: "48px",
+                width: "auto",
+                objectFit: "contain",
+                display: "block",
+              }}
+            />
+          </div>
 
           {/* Navigation with Active Underline */}
           <nav
@@ -243,7 +236,7 @@ const AlumniInteraction = () => {
                     alignItems: "center",
                     gap: "8px",
                     cursor: "pointer",
-                    color: isActive ? colors.accent : colors.navText,
+                    color: isActive ? colors.accent : "#E2E8F0",
                     fontWeight: isActive ? "600" : "500",
                     borderBottom: isActive
                       ? `2px solid ${colors.accent}`
@@ -271,10 +264,10 @@ const AlumniInteraction = () => {
           paddingBottom: "40px",
         }}
       >
-        <h1 style={{ margin: 0, fontSize: "26px", color: colors.primary }}>
+        <h1 style={{ margin: 0, fontSize: "26px", color: colors.textPrimary }}>
           Alumni Interaction
         </h1>
-        <p style={{ color: colors.textLight, marginBottom: "24px" }}>
+        <p style={{ color: colors.textPrimary, marginBottom: "24px" }}>
           Connect with alumni for mentorship, networking, and collaboration.
         </p>
 

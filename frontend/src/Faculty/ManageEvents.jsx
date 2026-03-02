@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import logo from "../assets/gradlink-dark.png"; // ✅ correct for dark header
+import { useTheme } from "../context/ThemeContext";
+import logoDark from "../assets/darktheme.png";
+import logoLight from "../assets/gradlink-dark.png";
 import {
   FiEye,
   FiEdit2,
@@ -15,23 +17,14 @@ import {
 
 const ManageEvents = () => {
   const navigate = useNavigate();
-  const location = useLocation(); // ⭐ for dynamic underline
+  const location = useLocation();
+  const { colors } = useTheme();
   const [search, setSearch] = useState("");
   const [typeFilter, setTypeFilter] = useState("All");
 
-  /* ========================== 🎨 SAME THEME AS MANAGE STUDENTS ========================== */
-  const colors = {
-    primary: "#041822",
-    secondary: "#1D546D",
-    accent: "#5F9598",
-    background: "#F4F6F8",
-    card: "#FFFFFF",
-    border: "#E5E7EB",
-    textLight: "#64748B",
-    navText: "#E2E8F0",
-    success: "#10B981",
-    warning: "#F59E0B",
-  };
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   /* ========================== 📊 EVENTS DATA ========================== */
   const events = [
@@ -114,7 +107,7 @@ const ManageEvents = () => {
   const styles = {
     page: {
       fontFamily: "Segoe UI, sans-serif",
-      background: colors.background,
+      background: colors.bg,
       minHeight: "100vh",
     },
     container: {
@@ -123,7 +116,7 @@ const ManageEvents = () => {
       padding: "0 24px",
     },
     header: {
-      background: colors.primary,
+      background: "#041822",
       borderBottom: `1px solid ${colors.border}`,
     },
     card: {
@@ -149,7 +142,7 @@ const ManageEvents = () => {
     fontSize: "12px",
     fontWeight: "600",
     background: status === "Upcoming" ? "#DCFCE7" : "#E2E8F0",
-    color: status === "Upcoming" ? colors.success : "#475569",
+    color: status === "Upcoming" ? "#10B981" : "#475569",
   });
 
   return (
@@ -165,25 +158,26 @@ const ManageEvents = () => {
             justifyContent: "space-between",
           }}
         >
-          {/* Logo */}
-          {/* Logo */}
-<div
-  onClick={() => navigate("/faculty-dashboard")}
-  style={{
-    display: "flex",
-    alignItems: "center",
-    cursor: "pointer",
-  }}
->
-  <img
-    src={logo}
-    alt="GradLink Logo"
-    style={{
-      height: "48px",
-      objectFit: "contain",
-    }}
-  />
-</div>
+          <div
+            onClick={() => navigate("/faculty-dashboard")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              cursor: "pointer",
+              gap: "8px",
+            }}
+          >
+            <img
+              src={logoLight}
+              alt="GradLink"
+              style={{
+                height: "48px",
+                width: "auto",
+                objectFit: "contain",
+                display: "block",
+              }}
+            />
+          </div>
 
           {/* Dynamic Navigation */}
           <nav
@@ -207,7 +201,7 @@ const ManageEvents = () => {
                     alignItems: "center",
                     gap: "8px",
                     cursor: "pointer",
-                    color: isActive ? colors.accent : colors.navText,
+                    color: isActive ? colors.accent : "#E2E8F0",
                     fontWeight: isActive ? "600" : "500",
                     borderBottom: isActive
                       ? `2px solid ${colors.accent}`
@@ -235,10 +229,10 @@ const ManageEvents = () => {
           paddingBottom: "40px",
         }}
       >
-        <h1 style={{ margin: 0, fontSize: "26px", color: colors.primary }}>
+        <h1 style={{ margin: 0, fontSize: "26px", color: colors.textPrimary }}>
           Manage Events
         </h1>
-        <p style={{ color: colors.textLight, marginBottom: "24px" }}>
+        <p style={{ color: colors.textPrimary, marginBottom: "24px" }}>
           Organize alumni meets, webinars, and academic events efficiently.
         </p>
 
@@ -333,10 +327,10 @@ const ManageEvents = () => {
                 background: index % 2 === 0 ? "#FFFFFF" : "#FAFBFC",
               }}
             >
-              <div style={{ fontWeight: 600 }}>{event.title}</div>
-              <div>{event.type}</div>
-              <div style={{ color: colors.textLight }}>{event.date}</div>
-              <div style={{ color: colors.textLight }}>{event.location}</div>
+              <div style={{ fontWeight: 600, color: "#000" }}>{event.title}</div>
+              <div style={{ color: "#000" }}>{event.type}</div>
+              <div style={{ color: "#000" }}>{event.date}</div>
+              <div style={{ color: "#000" }}>{event.location}</div>
 
               <div style={{ textAlign: "center" }}>
                 <span style={getStatusStyle(event.status)}>

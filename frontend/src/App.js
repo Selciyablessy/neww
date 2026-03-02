@@ -1,45 +1,6 @@
-/*import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
-import About from "./landing/About";
-import Contact from "./landing/Contact";
-import Login from "./Login-signup/Login";
-import Signup from "./Login-signup/Signup";
-import FacultyDashboard from "./Faculty/FacultyDashboard";
-import ManageStudents from "./Faculty/ManageStudents";
-import AlumniInteraction from "./Faculty/AlumniInteraction";
-import ManageEvents from "./Faculty/ManageEvents";
-import MentorshipPanel from "./Faculty/MentorshipPanel";
-import FacultyProfile from "./Faculty/FacultyProfile";
-import Inbox from "./Faculty/Inbox";
-import Notifications from "./Faculty/Notifications";
-import StudentView from "./Faculty/StudentView"; // 👈 Import StudentView
-import LandingPage from "./landing/LandingPage";
-function App() {
-  return (
-    <Router>
-      <Routes>
-        <Route path="/" element={<LandingPage />} />
-        <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
-        <Route path="/login" element={<Login />} />
-        <Route path="/register" element={<Signup />} />
-        <Route path="/faculty-dashboard" element={<FacultyDashboard />} /> 
-        <Route path="/manage-students" element={<ManageStudents />} />
-          <Route path="/student/:id" element={<StudentView />} /> 
-
-        <Route path="/alumni-interaction" element={<AlumniInteraction />} />
-        <Route path="/manage-events" element={<ManageEvents />} />
-        <Route path="/mentorship" element={<MentorshipPanel />} />
-        <Route path="/faculty-profile" element={<FacultyProfile />} />
-        <Route path="/inbox" element={<Inbox />} />
-        <Route path="/notifications" element={<Notifications />} />
-     </Routes>
-    </Router>
-  );
-}
-
-export default App;*/
 import React, { useState } from "react";
 import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { ThemeProvider } from "./context/ThemeContext";
 
 // Layout
 import Layout from "./components/Layout";
@@ -53,7 +14,7 @@ import Contact from "./landing/Contact";
 import Login from "./Login-signup/Login";
 import Signup from "./Login-signup/Signup";
 
-// 🔹 Alumni Components
+// ================= ALUMNI =================
 import Dashboard from "./Alumni/Dashboard";
 import Profile from "./Alumni/Profile";
 import CareerTimeline from "./Alumni/CareerTimeline";
@@ -69,7 +30,7 @@ import Session from "./Alumni/Session";
 import MentorshipHistory from "./Alumni/MentorshipHistory";
 import PublicAlumniProfile from "./Alumni/PublicAlumniProfile";
 
-// 🔹 Faculty Components
+// ================= FACULTY =================
 import FacultyDashboard from "./Faculty/FacultyDashboard";
 import ManageStudents from "./Faculty/ManageStudents";
 import AlumniInteraction from "./Faculty/AlumniInteraction";
@@ -80,12 +41,32 @@ import Inbox from "./Faculty/Inbox";
 import Notifications from "./Faculty/Notifications";
 import StudentView from "./Faculty/StudentView";
 
+// ================= ADMIN =================
+import AdminDashboard from "./Admin/AdminDashboard";
+import AdminProfile from "./Admin/AdminProfile";
+import ManageAlumni from "./Admin/ManageAlumni";
+import ManageFaculty from "./Admin/ManageFaculty";
+import ManageStudentsAdmin from "./Admin/ManageStudents";
+import UserApprovals from "./Admin/UserApprovals";
+
+// ================= STUDENT =================
+import StudentDashboard from "./Student/StudentDashboard";
+import StudentProfile from "./Student/StudentProfile";
+import AlumniList from "./Student/AlumniList";
+import AlumniProfileStudent from "./Student/AlumniProfileStudent";
+import StudentMentorship from "./Student/StudentMentorship";
+import StudentWorkshops from "./Student/StudentWorkshops";
+import StudentInternships from "./Student/StudentInternships";
+import MyMentorship from "./Student/MyMentorship";
+import StudentNotifications from "./Student/StudentNotifications";
+
 function App() {
   const [posts, setPosts] = useState([]);
   const [mentorSessions, setMentorSessions] = useState(2);
 
   return (
-    <BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
       <Routes>
         {/* 🔹 Default Route → Landing Page */}
         <Route path="/" element={<LandingPage />} />
@@ -99,42 +80,32 @@ function App() {
         <Route path="/register" element={<Signup />} />
 
         {/* ================= ALUMNI ROUTES (WITH LAYOUT) ================= */}
-        <Route
-          path="/alumni-dashboard"
-          element={
-            <Layout>
-              <Dashboard posts={posts} />
-            </Layout>
-          }
-        />
+       <Route
+  path="/alumni-dashboard"
+  element={<Dashboard posts={posts} />}
+/>
 
         <Route
           path="/alumni-profile"
           element={
-            <Layout>
+            
               <Profile />
-            </Layout>
+            
           }
         />
 
         <Route
           path="/alumni-career"
-          element={
-            <Layout>
-              <CareerTimeline />
-            </Layout>
-          }
+          element={<CareerTimeline />}
         />
 
         <Route
           path="/alumni-mentorship"
           element={
-            <Layout>
-              <Mentorship
-                mentorSessions={mentorSessions}
-                setMentorSessions={setMentorSessions}
-              />
-            </Layout>
+            <Mentorship
+              mentorSessions={mentorSessions}
+              setMentorSessions={setMentorSessions}
+            />
           }
         />
 
@@ -149,21 +120,11 @@ function App() {
 
         <Route
           path="/alumni-post"
-          element={
-            <Layout>
-              <Post posts={posts} setPosts={setPosts} />
-            </Layout>
-          }
+          element={<Post posts={posts} setPosts={setPosts} />}
         />
 
-        <Route
-          path="/alumni/mentoring-session"
-          element={<MentoringSession />}
-        />
-        <Route
-          path="/alumni/mentorshiphistory"
-          element={<MentorshipHistory />}
-        />
+        <Route path="/alumni/mentoring-session" element={<MentoringSession />} />
+        <Route path="/alumni/mentorshiphistory" element={<MentorshipHistory />} />
         <Route path="/alumni/active-alumni" element={<ActiveAlumni />} />
         <Route path="/alumni/contributor" element={<Contributor />} />
         <Route path="/alumni/career-achiever" element={<CareerAchiever />} />
@@ -182,10 +143,30 @@ function App() {
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/notifications" element={<Notifications />} />
 
-        {/* 🔹 Optional: Redirect unknown routes */}
+        {/* ================= ADMIN ROUTES ================= */}
+        <Route path="/admin-dashboard" element={<AdminDashboard />} />
+        <Route path="/admin-profile" element={<AdminProfile />} />
+        <Route path="/admin/manage-alumni" element={<ManageAlumni />} />
+        <Route path="/admin/manage-faculty" element={<ManageFaculty />} />
+        <Route path="/admin/manage-students" element={<ManageStudentsAdmin />} />
+        <Route path="/admin/approvals" element={<UserApprovals />} />
+
+        {/* ================= STUDENT ROUTES ================= */}
+        <Route path="/student-dashboard" element={<StudentDashboard />} />
+        <Route path="/student-profile" element={<StudentProfile />} />
+        <Route path="/alumni-list" element={<AlumniList />} />
+        <Route path="/request-mentorship" element={<StudentMentorship />} />
+        <Route path="/student-workshops" element={<StudentWorkshops />} />
+        <Route path="/student-internships" element={<StudentInternships />} />
+        <Route path="/my-mentorship" element={<MyMentorship />} />
+        <Route path="/alumni-profile/:id" element={<AlumniProfileStudent />} />
+        <Route path="/student-notifications" element={<StudentNotifications />} />
+
+        {/* 🔹 Redirect unknown routes */}
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>
-    </BrowserRouter>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }
 

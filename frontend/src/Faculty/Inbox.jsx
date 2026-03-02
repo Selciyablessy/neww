@@ -1,28 +1,18 @@
 import React, { useState, useMemo, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import logo from "../assets/gradlink-dark.png"; // ✅ correct for dark header
+import logoDark from "../assets/darktheme.png";
+import logoLight from "../assets/gradlink-dark.png";
 import { FiBell } from "react-icons/fi";
-import { motion, AnimatePresence } from "framer-motion"; // ⭐ ADD THIS
+import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "../context/ThemeContext";
 const Inbox = () => {
   const navigate = useNavigate();
   const bottomRef = useRef(null);
+  const { colors } = useTheme();
 
-  /* ===== 🎨 THEME ===== */
-  const colors = {
-    primary: "#041822",
-    secondary: "#1D546D",
-    accent: "#5F9598",
-pageBg: "#F3F4F4",  // ⭐ Same as FacultyDashboard
-
-    white: "#FFFFFF",
-    border: "#E6EEF2",
-    text: "#0F172A",
-    subText: "#64748B",
-  chatBg: "#FFFFFF",   // ⭐ FIX 2 (panel bg like dashboard cards)
-
-  activeChat: "#EAF6F8",
-    bubbleLeft: "#F1F5F9",
-  };
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   /* ===== HEADER COUNTS ===== */
   const [unreadMessages] = useState(7);
@@ -131,7 +121,7 @@ const handleLogout = () => {
     <div
       style={{
         height: "100vh",
-        background: colors.pageBg,
+        background: colors.bg,
         display: "flex",
         flexDirection: "column",
 fontFamily: "Segoe UI, sans-serif",      }}
@@ -249,36 +239,37 @@ fontFamily: "Segoe UI, sans-serif",      }}
 </AnimatePresence> 
       {/* ===== HEADER (UNCHANGED - EXACTLY SAME) ===== */}
       {/* ================= PREMIUM HEADER ================= */}
-<header
-  style={{
-    background: colors.primary,
-    borderBottom: `1px solid ${colors.border}`,
-  }}
->
-  <div
-  style={{
-    ...container,   // ⭐ THIS is the key fix
-    height: "64px",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-  }}
->
-    {/* ===== LOGO (EXACT DASHBOARD POSITION) ===== */}
+      <header
+        style={{
+          background: "#041822",
+          borderBottom: `1px solid ${colors.border}`,
+        }}
+      >
+        <div
+          style={{
+            maxWidth: "1250px",
+            margin: "0 auto",
+            padding: "0 24px",
+            height: "64px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
     <div
       onClick={() => navigate("/faculty-dashboard")}
       style={{
         display: "flex",
         alignItems: "center",
         cursor: "pointer",
-        gap: "8px",            // ⭐ same as dashboard
+        gap: "8px",
       }}
     >
       <img
-        src={logo}
+        src={logoLight}
         alt="GradLink"
         style={{
-          height: "48px",      // ⭐ SAME as dashboard (not 48px)
+          height: "48px",
           width: "auto",
           objectFit: "contain",
           display: "block",
@@ -359,9 +350,8 @@ fontFamily: "Segoe UI, sans-serif",      }}
   Logout
 </span>
     </div>
-  </div>
-  
-</header>
+        </div>
+      </header>
       {/* ===== MAIN CHAT UI ===== */}
       <div style={{ flex: 1, display: "flex", gap: "20px", padding: "24px 32px", overflow: "hidden" }}>
         
@@ -369,7 +359,7 @@ fontFamily: "Segoe UI, sans-serif",      }}
         <div
           style={{
             width: "300px",
-            background: colors.white,
+            background: colors.card,
             borderRadius: "18px",
             border: `1px solid ${colors.border}`,
             boxShadow: "0 8px 30px rgba(6,30,41,0.06)",
@@ -416,14 +406,14 @@ fontFamily: "Segoe UI, sans-serif",      }}
                 }}
               >
                 <div style={{ maxWidth: "75%" }}>
-                  <div style={{ fontWeight: 600, fontSize: "15px", color: colors.text }}>
+                  <div style={{ fontWeight: 600, fontSize: "15px", color: colors.textPrimary }}>
                     {chat.name}
                   </div>
                   <div
                     style={{
                       fontSize: "13px",
                       marginTop: "3px",
-                      color: colors.subText,
+                      color: colors.textSecondary,
                       whiteSpace: "nowrap",
                       overflow: "hidden",
                       textOverflow: "ellipsis",
@@ -496,8 +486,8 @@ fontFamily: "Segoe UI, sans-serif",      }}
                   borderBottom: `1px solid ${colors.border}`,
                   fontWeight: 700,
                   fontSize: "17px",
-                  color: colors.text,
-                  background: "#FFFFFF",
+                  color: colors.textPrimary,
+                  background: colors.card,
                 }}
               >
                 {selectedChat.name}
@@ -521,7 +511,7 @@ fontFamily: "Segoe UI, sans-serif",      }}
                           msg.sender === "faculty"
                             ? colors.accent
                             : colors.bubbleLeft,
-                        color: msg.sender === "faculty" ? "#fff" : colors.text,
+                        color: msg.sender === "faculty" ? "#fff" : colors.textPrimary,
                         padding: "10px 14px",
                         borderRadius: "14px",
                         maxWidth: "60%",
@@ -542,7 +532,7 @@ fontFamily: "Segoe UI, sans-serif",      }}
                   padding: "14px 18px",
                   display: "flex",
                   gap: "10px",
-                  background: "#FFFFFF",
+                  background: colors.card,
                 }}
               >
                 <input

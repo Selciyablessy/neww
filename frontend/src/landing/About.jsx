@@ -1,6 +1,6 @@
 import React, { useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import logo from "../assets/gradlink-light.png";
+import logo from "../assets/gradlink-dark.png";
 const About = () => {
   const navigate = useNavigate();
 
@@ -47,7 +47,7 @@ const About = () => {
       {/* ================= HEADER ================= */}
       <div
         style={{
-          backgroundColor: "white",
+          background:"#041822",
           boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
           position: "sticky",
           top: 0,
@@ -95,7 +95,7 @@ const About = () => {
                 style={{
                   cursor: "pointer",
                   fontWeight: "500",
-                  color: item.name === "About" ? "#1B3A52" : "#333",
+                  color: item.name === "About" ? "#1B3A52" : "#d6e0ea",
                   position: "relative",
                   paddingBottom: "5px",
                   transition: "color 0.3s ease"

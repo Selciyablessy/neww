@@ -1,6 +1,8 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import logo from "../assets/gradlink-dark.png";
+import { useTheme } from "../context/ThemeContext";
+import logoDark from "../assets/darktheme.png";
+import logoLight from "../assets/gradlink-dark.png";
 import {
   FiUsers,
   FiCalendar,
@@ -12,6 +14,11 @@ import {
 } from "react-icons/fi";
 const FacultyProfile = () => {
   const navigate = useNavigate();
+  const { colors } = useTheme();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   /* ========================== 🖼 IMAGE STATES ========================== */
   const [profileImage, setProfileImage] = useState(null);
@@ -22,24 +29,14 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
   name: "Dr. Meena Krishnan",
   email: "meena@university.edu",
   phone: "+91 9876543210",
-  linkedin: "https://www.linkedin.com/in/meena-krishnan", // ⭐ NEW FIELD
+  linkedin: "https://www.linkedin.com/in/meena-krishnan",
   department: "Computer Science",
   designation: "Associate Professor",
   experience: "8 Years",
   specialization: "Artificial Intelligence",
+  monitoringClass: "Third Year",
+  monitoringSection: "Section A",
 });
-
-  /* ========================== 🎨 GLOBAL THEME ========================== */
-  const colors = {
-    primary: "#041822",
-    secondary: "#1D546D",
-    accent: "#5F9598",
-    background: "#F4F6F8",
-    card: "#FFFFFF",
-    border: "#E5E7EB",
-    textLight: "#64748B",
-    navText: "#E2E8F0",
-  };
 
   /* ========================== 🧭 NAV ITEMS ========================== */
   const navItems = [
@@ -100,7 +97,7 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
   const styles = {
     page: {
       fontFamily: "Segoe UI, sans-serif",
-      background: colors.background,
+      background: colors.bg,
       minHeight: "100vh",
     },
     container: {
@@ -109,7 +106,7 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
       padding: "0 24px",
     },
     header: {
-      background: colors.primary,
+      background: "#041822",
       borderBottom: `1px solid ${colors.border}`,
     },
     card: {
@@ -121,7 +118,7 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
     sectionTitle: {
       fontSize: "18px",
       fontWeight: "600",
-      color: colors.primary,
+      color: colors.textPrimary,
       marginBottom: "22px",
     },
     fieldGroup: {
@@ -176,20 +173,21 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
             justifyContent: "space-between",
           }}
         >
-          {/* Logo */}
           <div
             onClick={() => navigate("/faculty-dashboard")}
             style={{
               display: "flex",
               alignItems: "center",
               cursor: "pointer",
+              gap: "8px",
             }}
           >
             <img
-              src={logo}
-              alt="GradLink Logo"
+              src={logoLight}
+              alt="GradLink"
               style={{
                 height: "48px",
+                width: "auto",
                 objectFit: "contain",
                 display: "block",
               }}
@@ -216,7 +214,7 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
                   alignItems: "center",
                   gap: "8px",
                   cursor: "pointer",
-                  color: item.active ? colors.accent : colors.navText,
+                  color: item.active ? colors.accent : "#E2E8F0",
                   fontWeight: item.active ? "600" : "500",
                   borderBottom: item.active
                     ? `2px solid ${colors.accent}`
@@ -235,10 +233,10 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
 
       {/* ================= MAIN CONTENT ================= */}
       <div style={{ ...styles.container, paddingTop: "28px" }}>
-        <h1 style={{ margin: 0, fontSize: "26px", color: colors.primary }}>
+        <h1 style={{ margin: 0, fontSize: "26px", color: colors.textPrimary }}>
           Faculty Profile
         </h1>
-        <p style={{ color: colors.textLight, marginBottom: "24px" }}>
+        <p style={{ color: colors.textPrimary, marginBottom: "24px" }}>
           Manage and update your personal and professional information.
         </p>
 
@@ -352,7 +350,7 @@ onClick={() => {
     gap: "10px",
   }}
 >
-  <h2 style={{ margin: 0, color: colors.primary }}>
+  <h2 style={{ margin: 0, color: colors.textPrimary }}>
     {formData.name}
   </h2>
 
@@ -376,10 +374,10 @@ onClick={() => {
     <FiEdit2 size={16} color={colors.secondary} />
   </div>
 </div>
-              <p style={{ margin: "6px 0", color: colors.textLight }}>
+              <p style={{ margin: "6px 0", color: colors.textPrimary }}>
                 {formData.designation} • {formData.department}
               </p>
-              <p style={{ fontSize: "13px", color: colors.textLight }}>
+              <p style={{ fontSize: "13px", color: colors.textPrimary }}>
                 Click profile photo to upload image
               </p>
             </div>
@@ -388,7 +386,7 @@ onClick={() => {
 
         {/* ================= PERSONAL INFO ================= */}
         <div style={{ ...styles.card, padding: "28px", marginBottom: "24px" }}>
-          <div style={styles.sectionTitle}>Personal Information</div>
+          <div style={{ ...styles.sectionTitle, color: colors.textPrimary }}>Personal Information</div>
 
           <div
             style={{
@@ -482,7 +480,7 @@ onClick={() => {
 
         {/* ================= PROFESSIONAL INFO ================= */}
         <div style={{ ...styles.card, padding: "28px" }}>
-          <div style={styles.sectionTitle}>Professional Information</div>
+          <div style={{ ...styles.sectionTitle, color: colors.textPrimary }}>Professional Information</div>
 
           <div
             style={{
@@ -519,6 +517,46 @@ onClick={() => {
     cursor: !isEditing ? "not-allowed" : "text",
   }}
 />
+            </div>
+
+            <div style={styles.fieldGroup}>
+              <label style={styles.label}>Monitoring Class</label>
+              <select
+  name="monitoringClass"
+  value={formData.monitoringClass}
+  onChange={handleChange}
+  disabled={!isEditing}
+  style={{
+    ...styles.input,
+    background: !isEditing ? "#F8FAFC" : "#ffffff",
+    cursor: !isEditing ? "not-allowed" : "pointer",
+  }}
+>
+                <option>First Year</option>
+                <option>Second Year</option>
+                <option>Third Year</option>
+                <option>Fourth Year</option>
+              </select>
+            </div>
+
+            <div style={styles.fieldGroup}>
+              <label style={styles.label}>Monitoring Section</label>
+              <select
+  name="monitoringSection"
+  value={formData.monitoringSection}
+  onChange={handleChange}
+  disabled={!isEditing}
+  style={{
+    ...styles.input,
+    background: !isEditing ? "#F8FAFC" : "#ffffff",
+    cursor: !isEditing ? "not-allowed" : "pointer",
+  }}
+>
+                <option>Section A</option>
+                <option>Section B</option>
+                <option>Section C</option>
+                <option>Section D</option>
+              </select>
             </div>
 
             <div style={{ ...styles.fieldGroup, gridColumn: "1 / -1" }}>

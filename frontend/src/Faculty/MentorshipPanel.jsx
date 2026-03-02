@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
-import logo from "../assets/gradlink-dark.png"; // ✅ correct for dark header
+import logoLight from "../assets/gradlink-dark.png";
 import {
   FiEye,
   FiCheck,
@@ -11,28 +11,19 @@ import {
   FiUser,
   FiBookOpen,
 } from "react-icons/fi";
+import { useTheme } from "../context/ThemeContext";
 
 const MentorshipPanel = () => {
   const navigate = useNavigate();
-  const location = useLocation(); // ⭐ for dynamic active underline
+  const location = useLocation();
+  const { colors } = useTheme();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
-  /* ========================== 🎨 SAME GLOBAL THEME ========================== */
-  const colors = {
-    primary: "#041822",
-    secondary: "#1D546D",
-    accent: "#5F9598",
-    background: "#F4F6F8",
-    card: "#FFFFFF",
-    border: "#E5E7EB",
-    textLight: "#64748B",
-    navText: "#E2E8F0",
-    success: "#10B981",
-    warning: "#F59E0B",
-  };
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
-  /* ========================== 📊 MENTORSHIP DATA ========================== */
   const requests = [
     {
       id: 1,
@@ -60,22 +51,18 @@ const MentorshipPanel = () => {
     },
   ];
 
-  /* ========================== 🔍 FILTER OPTIONS ========================== */
   const statuses = ["All", "Pending", "Approved", "Assigned"];
 
-  /* ========================== 🔎 FILTER LOGIC ========================== */
   const filteredRequests = requests.filter((req) => {
     const matchSearch =
       req.student.toLowerCase().includes(search.toLowerCase()) ||
       req.alumni.toLowerCase().includes(search.toLowerCase());
 
-    const matchStatus =
-      statusFilter === "All" || req.status === statusFilter;
+    const matchStatus = statusFilter === "All" || req.status === statusFilter;
 
     return matchSearch && matchStatus;
   });
 
-  /* ========================== 🧭 NAV ITEMS (NO active:true) ========================== */
   const navItems = [
     {
       label: "Manage Students",
@@ -109,11 +96,10 @@ const MentorshipPanel = () => {
     },
   ];
 
-  /* ========================== 🎨 STYLES ========================== */
   const styles = {
     page: {
       fontFamily: "Segoe UI, sans-serif",
-      background: colors.background,
+      background: colors.bg,
       minHeight: "100vh",
     },
     container: {
@@ -122,7 +108,7 @@ const MentorshipPanel = () => {
       padding: "0 24px",
     },
     header: {
-      background: colors.primary,
+      background: "#041822",
       borderBottom: `1px solid ${colors.border}`,
     },
     card: {
@@ -132,16 +118,8 @@ const MentorshipPanel = () => {
       boxShadow: "0 6px 18px rgba(0,0,0,0.05)",
       overflow: "hidden",
     },
-    tableGrid: {
-      display: "grid",
-      gridTemplateColumns: "2fr 2fr 2.2fr 1fr 1.4fr 2.2fr",
-      alignItems: "center",
-      padding: "18px 24px",
-      columnGap: "18px",
-    },
   };
 
-  /* ========================== 🎯 STATUS BADGE ========================== */
   const getStatusStyle = (status) => {
     if (status === "Pending") {
       return { background: "#FEF3C7", color: "#92400E" };
@@ -154,7 +132,6 @@ const MentorshipPanel = () => {
 
   return (
     <div style={styles.page}>
-      {/* ================= HEADER WITH AUTO ACTIVE UNDERLINE ================= */}
       <header style={styles.header}>
         <div
           style={{
@@ -165,26 +142,27 @@ const MentorshipPanel = () => {
             justifyContent: "space-between",
           }}
         >
-          {/* Logo */}
-         <div
-  onClick={() => navigate("/faculty-dashboard")}
-  style={{
-    display: "flex",
-    alignItems: "center",
-    cursor: "pointer",
-  }}
->
-  <img
-    src={logo}
-    alt="GradLink Logo"
-    style={{
-      height: "48px",
-      objectFit: "contain",
-    }}
-  />
-</div>
+          <div
+            onClick={() => navigate("/faculty-dashboard")}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              cursor: "pointer",
+              gap: "8px",
+            }}
+          >
+            <img
+              src={logoLight}
+              alt="GradLink"
+              style={{
+                height: "48px",
+                width: "auto",
+                objectFit: "contain",
+                display: "block",
+              }}
+            />
+          </div>
 
-          {/* Dynamic Navigation */}
           <nav
             style={{
               display: "flex",
@@ -206,7 +184,7 @@ const MentorshipPanel = () => {
                     alignItems: "center",
                     gap: "8px",
                     cursor: "pointer",
-                    color: isActive ? colors.accent : colors.navText,
+                    color: isActive ? colors.accent : "#E2E8F0",
                     fontWeight: isActive ? "600" : "500",
                     borderBottom: isActive
                       ? `2px solid ${colors.accent}`
@@ -226,7 +204,6 @@ const MentorshipPanel = () => {
         </div>
       </header>
 
-      {/* ================= MAIN ================= */}
       <div
         style={{
           ...styles.container,
@@ -234,14 +211,13 @@ const MentorshipPanel = () => {
           paddingBottom: "40px",
         }}
       >
-        <h1 style={{ margin: 0, fontSize: "26px", color: colors.primary }}>
+        <h1 style={{ margin: 0, fontSize: "26px", color: colors.textPrimary }}>
           Mentorship Panel
         </h1>
-        <p style={{ color: colors.textLight, marginBottom: "24px" }}>
+        <p style={{ color: colors.textPrimary, marginBottom: "24px" }}>
           Approve and assign mentorship between alumni and students.
         </p>
 
-        {/* FILTER PANEL */}
         <div
           style={{
             ...styles.card,
@@ -287,11 +263,14 @@ const MentorshipPanel = () => {
           </select>
         </div>
 
-        {/* TABLE */}
         <div style={styles.card}>
           <div
             style={{
-              ...styles.tableGrid,
+              display: "grid",
+              gridTemplateColumns: "2fr 2fr 2.2fr 1fr 1.4fr 2.2fr",
+              alignItems: "center",
+              padding: "18px 24px",
+              columnGap: "18px",
               background: "#F1F5F9",
               fontWeight: "600",
               color: colors.secondary,
@@ -310,15 +289,19 @@ const MentorshipPanel = () => {
             <div
               key={req.id}
               style={{
-                ...styles.tableGrid,
+                display: "grid",
+                gridTemplateColumns: "2fr 2fr 2.2fr 1fr 1.4fr 2.2fr",
+                alignItems: "center",
+                padding: "18px 24px",
+                columnGap: "18px",
                 borderTop: `1px solid ${colors.border}`,
                 background: index % 2 === 0 ? "#FFFFFF" : "#FAFBFC",
               }}
             >
-              <div style={{ fontWeight: 600 }}>{req.student}</div>
-              <div>{req.alumni}</div>
-              <div>{req.domain}</div>
-              <div style={{ textAlign: "center", fontWeight: 500 }}>
+              <div style={{ fontWeight: 600, color: "#000" }}>{req.student}</div>
+              <div style={{ color: "#000" }}>{req.alumni}</div>
+              <div style={{ color: "#000" }}>{req.domain}</div>
+              <div style={{ textAlign: "center", fontWeight: 500, color: "#000" }}>
                 {req.batch}
               </div>
 
@@ -361,7 +344,7 @@ const MentorshipPanel = () => {
                     padding: "7px 12px",
                     borderRadius: "8px",
                     border: "none",
-                    background: colors.success,
+                    background: "#10B981",
                     color: "#fff",
                     cursor: "pointer",
                     fontWeight: "500",

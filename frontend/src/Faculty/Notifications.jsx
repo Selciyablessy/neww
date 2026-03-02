@@ -1,24 +1,18 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import logo from "../assets/gradlink-dark.png"; // ✅ correct for dark header
+import logoDark from "../assets/darktheme.png";
+import logoLight from "../assets/gradlink-dark.png";
 import { FiBell, FiMessageCircle } from "react-icons/fi";
-import { motion, AnimatePresence } from "framer-motion"; // ⭐ ADD THIS
+import { motion, AnimatePresence } from "framer-motion";
+import { useTheme } from "../context/ThemeContext";
 const Notifications = () => {
   const navigate = useNavigate();
-const [showLogout, setShowLogout] = useState(false); // ⭐ NEW (for popup)
-  /* ========================== 🎨 THEME ========================== */
-  const colors = {
-    primary: "#041822",
-    secondary: "#1D546D",
-    accent: "#5F9598",
-pageBg: "#F3F4F4",
-    white: "#FFFFFF",
-    border: "#E6EEF2",
-    text: "#0F172A",
-    subText: "#64748B",
-    activeItem: "#EAF6F8",
-    badge: "#EF4444",
-  };
+  const [showLogout, setShowLogout] = useState(false);
+  const { colors } = useTheme();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, []);
 
   /* ========================== 🔔 HEADER COUNTS (LIKE INBOX) ========================== */
   const [unreadMessages] = useState(7);
@@ -102,7 +96,7 @@ const container = {
     <div
       style={{
         height: "100vh",
-        background: colors.pageBg,
+        background: colors.bg,
         display: "flex",
         flexDirection: "column",
 fontFamily: "Segoe UI, sans-serif",      }}
@@ -222,21 +216,22 @@ fontFamily: "Segoe UI, sans-serif",      }}
                           🧭 HEADER (EXACT SAME AS INBOX)
       ========================================================= */}
       <header
-  style={{
-    background: colors.primary,
-    borderBottom: `1px solid ${colors.border}`,
-  }}
->
-  <div
-    style={{
-      ...container,            // ⭐ SAME container as dashboard
-      height: "64px",          // ⭐ CRITICAL (not padding)
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-    }}
-  >
-    {/* LOGO - EXACT SAME AS DASHBOARD */}
+        style={{
+          background: "#041822",
+          borderBottom: `1px solid ${colors.border}`,
+        }}
+      >
+        <div
+          style={{
+            maxWidth: "1250px",
+            margin: "0 auto",
+            padding: "0 24px",
+            height: "64px",
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+          }}
+        >
     <div
       onClick={() => navigate("/faculty-dashboard")}
       style={{
@@ -247,10 +242,10 @@ fontFamily: "Segoe UI, sans-serif",      }}
       }}
     >
       <img
-        src={logo}
+        src={logoLight}
         alt="GradLink"
         style={{
-          height: "48px",      // ⭐ MATCH dashboard exactly
+          height: "48px",
           width: "auto",
           objectFit: "contain",
           display: "block",
@@ -375,8 +370,8 @@ fontFamily: "Segoe UI, sans-serif",      }}
   Logout
 </span>
     </div>
-  </div>
-</header>
+        </div>
+      </header>
 
       {/* =========================================================
                       🔔 MAIN NOTIFICATION CENTER
@@ -409,8 +404,8 @@ fontFamily: "Segoe UI, sans-serif",      }}
                   padding: "6px 10px",
                   borderRadius: "8px",
                   border: "none",
-                    background: category === cat ? colors.secondary : "#F3F4F4",
-                  color: category === cat ? "#fff" : colors.text,
+                  background: category === cat ? colors.secondary : colors.card,
+                  color: category === cat ? "#fff" : colors.textPrimary,
                   fontSize: "12px",
                   cursor: "pointer",
                   textTransform: "capitalize",
@@ -437,11 +432,11 @@ fontFamily: "Segoe UI, sans-serif",      }}
                       : "transparent",
                 }}
               >
-                <div style={{ fontWeight: 600, fontSize: "14px" }}>
+                <div style={{ fontWeight: 600, fontSize: "14px", color: colors.textPrimary }}>
                   {notif.title}
                 </div>
 
-                <div style={{ fontSize: "12px", color: colors.subText, marginTop: "4px" }}>
+                <div style={{ fontSize: "12px", color: colors.textSecondary, marginTop: "4px" }}>
                   {notif.time}
                 </div>
 
@@ -484,7 +479,7 @@ fontFamily: "Segoe UI, sans-serif",      }}
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
-                color: colors.subText,
+                color: colors.textSecondary,
                 fontSize: "16px",
                 fontWeight: 500,
               }}
@@ -493,11 +488,11 @@ fontFamily: "Segoe UI, sans-serif",      }}
             </div>
           ) : (
             <>
-              <h2 style={{ marginBottom: "10px", color: colors.text }}>
+              <h2 style={{ marginBottom: "10px", color: colors.textPrimary }}>
                 {selectedNotification.title}
               </h2>
 
-              <p style={{ color: colors.subText, marginBottom: "20px" }}>
+              <p style={{ color: colors.textSecondary, marginBottom: "20px" }}>
                 {selectedNotification.time} • University Alert
               </p>
 
@@ -505,11 +500,11 @@ fontFamily: "Segoe UI, sans-serif",      }}
                 style={{
                   padding: "18px",
                   borderRadius: "12px",
-background: "#FFFFFF", // ⭐ match dashboard cards
+background: colors.card, // ⭐ match dashboard cards
                   border: `1px solid ${colors.border}`,
                   fontSize: "15px",
                   lineHeight: "1.6",
-                  color: colors.text,
+                  color: colors.textPrimary,
                 }}
               >
                 {selectedNotification.message}
