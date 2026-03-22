@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiBell, FiSearch, FiEdit, FiTrash2 } from "react-icons/fi";
+import { FiBell, FiSearch, FiCheck, FiX, FiTrash2 } from "react-icons/fi";
 import logo from "../assets/sample.png";
 
 const ManageFaculty = () => {
@@ -14,11 +14,14 @@ const ManageFaculty = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  const [faculty, setFaculty] = useState([
-    { id: 1, name: "Dr. Sharma", department: "CSE", email: "sharma@college.edu", phone: "+91 9876543210", status: "Active" },
-    { id: 2, name: "Prof. Reddy", department: "IT", email: "reddy@college.edu", phone: "+91 9876543211", status: "Active" },
-    { id: 3, name: "Dr. Kumar", department: "ECE", email: "kumar@college.edu", phone: "+91 9876543212", status: "Active" },
-  ]);
+  const [faculty, setFaculty] = useState([]);
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/faculty")
+      .then(res => res.json())
+      .then(data => setFaculty(data))
+      .catch(err => console.error("Failed to fetch faculty:", err));
+  }, []);
 
   const colors = {
     primary: "#0F0E0E",
@@ -34,8 +37,26 @@ const ManageFaculty = () => {
     f.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleDelete = (id) => {
+  const handleApprove = async (id) => {
+    await fetch(`http://localhost:8080/api/faculty/${id}/approve`, { method: "PUT" });
+    setFaculty(faculty.map(f => f.id === id ? { ...f, status: "Approved" } : f));
+  };
+
+  const handleReject = async (id) => {
+    const reason = prompt("Enter rejection reason:");
+    if (reason) {
+      await fetch(`http://localhost:8080/api/faculty/${id}/reject`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason })
+      });
+      setFaculty(faculty.map(f => f.id === id ? { ...f, status: "Rejected" } : f));
+    }
+  };
+
+  const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this faculty member?")) {
+      await fetch(`http://localhost:8080/api/faculty/${id}`, { method: "DELETE" });
       setFaculty(faculty.filter(f => f.id !== id));
     }
   };
@@ -108,11 +129,23 @@ const ManageFaculty = () => {
                   <td style={{ padding: "12px", color: colors.textLight }}>{fac.email}</td>
                   <td style={{ padding: "12px", color: colors.textLight }}>{fac.phone}</td>
                   <td style={{ padding: "12px" }}>
-                    <span style={{ padding: "4px 12px", borderRadius: "12px", fontSize: "12px", fontWeight: "600", background: "#10B98120", color: "#10B981" }}>{fac.status}</span>
+                    <span style={{ padding: "4px 12px", borderRadius: "12px", fontSize: "12px", fontWeight: "600",
+                      background: fac.status === "Approved" ? "#10B98120" : fac.status === "Rejected" ? "#EF444420" : "#F59E0B20",
+                      color: fac.status === "Approved" ? "#10B981" : fac.status === "Rejected" ? "#EF4444" : "#F59E0B"
+                    }}>{fac.status}</span>
                   </td>
                   <td style={{ padding: "12px", textAlign: "center" }}>
-                    <FiEdit size={18} style={{ cursor: "pointer", marginRight: "10px", color: colors.secondary }} />
-                    <FiTrash2 size={18} style={{ cursor: "pointer", color: "#EF4444" }} onClick={() => handleDelete(fac.id)} />
+                    {fac.status !== "Approved" && (
+                      <button onClick={() => handleApprove(fac.id)} style={{ padding: "5px 10px", marginRight: "6px", background: "#10B981", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: "12px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <FiCheck size={13} /> Approve
+                      </button>
+                    )}
+                    {fac.status !== "Rejected" && (
+                      <button onClick={() => handleReject(fac.id)} style={{ padding: "5px 10px", marginRight: "6px", background: "#F59E0B", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: "12px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <FiX size={13} /> Reject
+                      </button>
+                    )}
+                    <FiTrash2 size={18} style={{ cursor: "pointer", color: "#EF4444", verticalAlign: "middle" }} onClick={() => handleDelete(fac.id)} />
                   </td>
                 </tr>
               ))}

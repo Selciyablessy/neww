@@ -14,11 +14,14 @@ const ManageAlumni = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  const [alumni, setAlumni] = useState([
-    { id: 1, name: "Arun Kumar", batch: "2021", department: "CSE", email: "arun@email.com", status: "Active" },
-    { id: 2, name: "Meena R", batch: "2018", department: "IT", email: "meena@email.com", status: "Active" },
-    { id: 3, name: "Karthik S", batch: "2019", department: "ECE", email: "karthik@email.com", status: "Inactive" },
-  ]);
+  const [alumni, setAlumni] = useState([]);
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/alumni")
+      .then(res => res.json())
+      .then(data => setAlumni(data))
+      .catch(err => console.error("Failed to fetch alumni:", err));
+  }, []);
 
   const colors = {
     primary: "#0F0E0E",
@@ -34,8 +37,9 @@ const ManageAlumni = () => {
     a.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this alumni?")) {
+      await fetch(`http://localhost:8080/api/alumni/${id}`, { method: "DELETE" });
       setAlumni(alumni.filter(a => a.id !== id));
     }
   };

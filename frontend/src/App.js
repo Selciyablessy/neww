@@ -16,6 +16,7 @@ import Signup from "./Login-signup/Signup";
 
 // ================= ALUMNI =================
 import Dashboard from "./Alumni/Dashboard";
+import AlumniInbox from "./Alumni/Inbox";
 import Profile from "./Alumni/Profile";
 import CareerTimeline from "./Alumni/CareerTimeline";
 import Mentorship from "./Alumni/Mentorship";
@@ -40,6 +41,7 @@ import FacultyProfile from "./Faculty/FacultyProfile";
 import Inbox from "./Faculty/Inbox";
 import Notifications from "./Faculty/Notifications";
 import StudentView from "./Faculty/StudentView";
+import Reports from "./Faculty/Reports";
 
 // ================= ADMIN =================
 import AdminDashboard from "./Admin/AdminDashboard";
@@ -48,6 +50,9 @@ import ManageAlumni from "./Admin/ManageAlumni";
 import ManageFaculty from "./Admin/ManageFaculty";
 import ManageStudentsAdmin from "./Admin/ManageStudents";
 import UserApprovals from "./Admin/UserApprovals";
+import Queries from "./Admin/Queries";
+import AdminInbox from "./Admin/AdminInbox";
+import AdminEvents from "./Admin/AdminEvents";
 
 // ================= STUDENT =================
 import StudentDashboard from "./Student/StudentDashboard";
@@ -59,6 +64,7 @@ import StudentWorkshops from "./Student/StudentWorkshops";
 import StudentInternships from "./Student/StudentInternships";
 import MyMentorship from "./Student/MyMentorship";
 import StudentNotifications from "./Student/StudentNotifications";
+import StudentInbox from "./Student/StudentInbox";
 
 function App() {
   const [posts, setPosts] = useState([]);
@@ -131,6 +137,7 @@ function App() {
         <Route path="/alumni/session" element={<Session />} />
         <Route path="/directory" element={<AlumniDirectory />} />
         <Route path="/alumni/:id" element={<PublicAlumniProfile />} />
+        <Route path="/alumni-inbox" element={<AlumniInbox />} />
 
         {/* ================= FACULTY ROUTES ================= */}
         <Route path="/faculty-dashboard" element={<FacultyDashboard />} />
@@ -142,6 +149,7 @@ function App() {
         <Route path="/faculty-profile" element={<FacultyProfile />} />
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/notifications" element={<Notifications />} />
+        <Route path="/reports" element={<Reports />} />
 
         {/* ================= ADMIN ROUTES ================= */}
         <Route path="/admin-dashboard" element={<AdminDashboard />} />
@@ -150,6 +158,9 @@ function App() {
         <Route path="/admin/manage-faculty" element={<ManageFaculty />} />
         <Route path="/admin/manage-students" element={<ManageStudentsAdmin />} />
         <Route path="/admin/approvals" element={<UserApprovals />} />
+        <Route path="/admin/queries" element={<Queries />} />
+        <Route path="/admin/inbox" element={<AdminInbox />} />
+        <Route path="/admin/events" element={<AdminEvents />} />
 
         {/* ================= STUDENT ROUTES ================= */}
         <Route path="/student-dashboard" element={<StudentDashboard />} />
@@ -161,6 +172,7 @@ function App() {
         <Route path="/my-mentorship" element={<MyMentorship />} />
         <Route path="/alumni-profile/:id" element={<AlumniProfileStudent />} />
         <Route path="/student-notifications" element={<StudentNotifications />} />
+        <Route path="/student-inbox" element={<StudentInbox />} />
 
         {/* 🔹 Redirect unknown routes */}
         <Route path="*" element={<Navigate to="/" />} />

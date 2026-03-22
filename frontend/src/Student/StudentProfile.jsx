@@ -1,248 +1,301 @@
-import React, { useState } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import StudentHeader from "./StudentHeader";
-import StudentSidebar from "./StudentSidebar";
 
-const StudentProfileDashboard = () => {
-  const [isEditing, setIsEditing] = useState(false);
-  const [resumeFile, setResumeFile] = useState("");
+const colors = {
+  primary: "#041822",
+  secondary: "#1D546D",
+  accent: "#5F9598",
+  background: "#F3F4F4",
+  card: "#FFFFFF",
+  border: "#E5E7EB",
+  textLight: "#6B7280",
+};
+
+const inputStyle = (editing) => ({
+  width: "100%",
+  padding: "10px 12px",
+  borderRadius: "8px",
+  border: `1px solid ${colors.border}`,
+  fontSize: "14px",
+  outline: "none",
+  boxSizing: "border-box",
+  background: editing ? "#fff" : "#F8FAFC",
+  color: colors.primary,
+  fontFamily: "Segoe UI, sans-serif",
+});
+
+const labelStyle = {
+  fontSize: "13px",
+  fontWeight: "600",
+  color: colors.textLight,
+  marginBottom: "5px",
+  display: "block",
+};
+
+const StudentProfile = () => {
+  const storedUser = JSON.parse(localStorage.getItem("user") || "{}");
 
   const [formData, setFormData] = useState({
-    name: "Sornaa M",
-    email: "sornaa@email.com",
-    phone: "9876543210",
-    registerNumber: "21CS101",
-    department: "Computer Science",
-    year: "3",
-    section: "A",
-    cgpa: "8.7",
-    skills: "React, JavaScript, Node.js",
-    internship: "Frontend Developer Intern",
-    linkedin: "https://linkedin.com/in/yourprofile",
-    github: "https://github.com/yourprofile",
+    name: "",
+    email: "",
+    personalEmail: "",
+    phone: "",
+    registerNumber: "",
+    department: "",
+    year: "",
+    section: "",
+    batch: "",
+    cgpa: "",
+    skills: "",
+    internship: "",
+    linkedin: "",
+    github: "",
+    profilePic: "",
+    coverPhoto: "",
   });
 
-  const handleChange = (e) => {
+  const profilePicRef = useRef();
+  const coverPhotoRef = useRef();
+
+  const toBase64 = (file) => new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = () => res(reader.result);
+    reader.onerror = rej;
+    reader.readAsDataURL(file);
+  });
+
+  const handleImageUpload = async (e, field) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const b64 = await toBase64(file);
+    setFormData((prev) => ({ ...prev, [field]: b64 }));
+  };
+
+  const [fieldErrors, setFieldErrors] = useState({});
+
+  const [isEditing, setIsEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [successMsg, setSuccessMsg] = useState("");
+  const [errorMsg, setErrorMsg] = useState("");
+
+  useEffect(() => {
+    fetch(`http://localhost:8080/api/student`)
+      .then((r) => r.json())
+      .then((students) => {
+        const me = students.find((s) => s.id === storedUser.id);
+        if (me) populate(me);
+        else populate(storedUser);
+      })
+      .catch(() => populate(storedUser));
+  }, []);
+
+  const populate = (s) => {
     setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
+      name: s.name || "",
+      email: s.email || "",
+      personalEmail: s.personalEmail || "",
+      phone: s.phone || "",
+      registerNumber: s.registerNumber || "",
+      department: s.department || "",
+      year: s.year || "",
+      section: s.section || "",
+      batch: s.batch || "",
+      cgpa: s.cgpa || "",
+      skills: s.skills || "",
+      internship: s.internship || "",
+      linkedin: s.linkedin || "",
+      github: s.github || "",
+      profilePic: s.profilePic || "",
+      coverPhoto: s.coverPhoto || "",
     });
   };
 
-  const handleResumeUpload = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setResumeFile(file.name);
-    }
+  const validate = () => {
+    const errs = {};
+    if (formData.phone && !/^\d{10}$/.test(formData.phone))
+      errs.phone = "Phone number must be exactly 10 digits.";
+    if (formData.personalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.personalEmail))
+      errs.personalEmail = "Enter a valid email address.";
+    return errs;
   };
 
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    setFieldErrors((prev) => ({ ...prev, [name]: "" }));
+  };
+
+  const handleSave = async () => {
+    const errs = validate();
+    if (Object.keys(errs).length) { setFieldErrors(errs); return; }
+    setSaving(true);
+    setErrorMsg("");
+    try {
+      const res = await fetch(`http://localhost:8080/api/student/${storedUser.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const updated = await res.json();
+      localStorage.setItem("user", JSON.stringify({ ...storedUser, ...updated }));
+      setIsEditing(false);
+      setSuccessMsg("Profile updated successfully!");
+      setTimeout(() => setSuccessMsg(""), 3000);
+    } catch (e) {
+      setErrorMsg(e.message || "Failed to save.");
+    }
+    setSaving(false);
+  };
+
+  const personalFields = [
+    { label: "Full Name", name: "name" },
+    { label: "Official Email", name: "email" },
+    { label: "Personal Email", name: "personalEmail" },
+    { label: "Mobile Number", name: "phone" },
+    { label: "Register Number", name: "registerNumber" },
+    { label: "Department", name: "department" },
+    { label: "Year", name: "year" },
+    { label: "Section", name: "section" },
+    { label: "Batch", name: "batch" },
+    { label: "CGPA", name: "cgpa" },
+  ];
+
+  const professionalFields = [
+    { label: "Technical Skills", name: "skills" },
+    { label: "Internship Experience", name: "internship" },
+    { label: "LinkedIn Profile", name: "linkedin" },
+    { label: "GitHub Profile", name: "github" },
+  ];
+
+  const initials = formData.name ? formData.name.charAt(0).toUpperCase() : "S";
+
   return (
-    <div style={styles.container}>
-      <StudentHeader notificationCount={4} />
+    <div style={{ backgroundColor: colors.background, minHeight: "100vh", fontFamily: "Segoe UI, sans-serif", display: "flex", flexDirection: "column" }}>
+      <StudentHeader />
 
-      <div style={{ display: "flex", flex: 1 }}>
-        <StudentSidebar />
-
-        <div style={styles.content}>
-      {/* Header */}
-      <div style={styles.header}>
-        <h2>Student Profile Dashboard</h2>
-        <button
-          onClick={() => setIsEditing(!isEditing)}
-          style={styles.editBtn}
-        >
-          {isEditing ? "Cancel Edit" : "Edit Profile"}
-        </button>
-      </div>
-
-      {/* PERSONAL INFORMATION */}
-      <div style={styles.card}>
-        <h3 style={styles.sectionTitle}>Personal Information</h3>
-
-        <div style={styles.grid}>
-          {[
-            { label: "Full Name", name: "name" },
-            { label: "Email Address", name: "email" },
-            { label: "Phone Number", name: "phone" },
-            { label: "Register Number", name: "registerNumber" },
-            { label: "Department", name: "department" },
-            { label: "Year", name: "year" },
-            { label: "Section", name: "section" },
-            { label: "CGPA", name: "cgpa" },
-          ].map((field) => (
-            <div key={field.name} style={styles.fieldGroup}>
-              <label style={styles.label}>{field.label}</label>
-              <input
-                type="text"
-                name={field.name}
-                value={formData[field.name]}
-                onChange={handleChange}
-                disabled={!isEditing}
-                style={{
-                  ...styles.input,
-                  backgroundColor: !isEditing ? "#F1F5F9" : "#fff",
-                }}
-              />
-            </div>
-          ))}
+      {/* Toast */}
+      {successMsg && (
+        <div style={{ position: "fixed", top: "80px", right: "24px", zIndex: 9999, background: "#10B981", color: "#fff", padding: "12px 20px", borderRadius: "10px", fontWeight: "600", fontSize: "14px", boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>
+          {successMsg}
         </div>
-      </div>
+      )}
 
-      {/* PROFESSIONAL INFORMATION */}
-      <div style={styles.card}>
-        <h3 style={styles.sectionTitle}>Professional Information</h3>
+      <main style={{ flex: 1, padding: "36px 40px" }}>
 
-        <div style={styles.grid}>
-          {[
-            { label: "Technical Skills", name: "skills" },
-            { label: "Internship Experience", name: "internship" },
-            { label: "LinkedIn Profile", name: "linkedin" },
-            { label: "GitHub Profile", name: "github" },
-          ].map((field) => (
-            <div key={field.name} style={styles.fieldGroup}>
-              <label style={styles.label}>{field.label}</label>
-              <input
-                type="text"
-                name={field.name}
-                value={formData[field.name]}
-                onChange={handleChange}
-                disabled={!isEditing}
-                style={{
-                  ...styles.input,
-                  backgroundColor: !isEditing ? "#F1F5F9" : "#fff",
-                }}
-              />
-            </div>
-          ))}
-        </div>
+        {/* Profile Header Card */}
+        <div style={{ background: colors.card, borderRadius: "16px", border: `1px solid ${colors.border}`, marginBottom: "24px", boxShadow: "0 4px 16px rgba(0,0,0,0.05)", overflow: "hidden" }}>
 
-        {/* Resume Upload */}
-        <div style={{ marginTop: "30px" }}>
-          <label style={styles.label}>Resume Upload</label>
-
-          <div style={styles.resumeBox}>
-            <input
-              type="file"
-              accept=".pdf,.doc,.docx"
-              onChange={handleResumeUpload}
-              disabled={!isEditing}
-            />
-            {resumeFile && (
-              <p style={{ marginTop: "10px", fontSize: "14px" }}>
-                Uploaded: {resumeFile}
-              </p>
+          {/* Cover Photo */}
+          <div style={{ position: "relative", height: "140px", background: formData.coverPhoto ? `url(${formData.coverPhoto}) center/cover no-repeat` : "linear-gradient(135deg, #1D546D, #5F9598)", cursor: isEditing ? "pointer" : "default" }}
+            onClick={() => isEditing && coverPhotoRef.current.click()}>
+            {isEditing && (
+              <div style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.35)", display: "flex", alignItems: "center", justifyContent: "center", gap: "8px", color: "#fff", fontSize: "13px", fontWeight: "600" }}>
+                <svg width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                Change Cover Photo
+              </div>
             )}
+            <input ref={coverPhotoRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleImageUpload(e, "coverPhoto")} />
+          </div>
+
+          {/* Avatar + Info + Buttons */}
+          <div style={{ padding: "0 32px 24px", display: "flex", alignItems: "flex-end", justifyContent: "space-between", flexWrap: "wrap", gap: "12px" }}>
+            <div style={{ display: "flex", alignItems: "flex-end", gap: "16px" }}>
+              {/* Avatar */}
+              <div style={{ position: "relative", marginTop: "-36px" }}>
+                <div style={{ width: "80px", height: "80px", borderRadius: "50%", border: "3px solid #fff", background: formData.profilePic ? "transparent" : "linear-gradient(135deg, #1D546D, #5F9598)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: "28px", fontWeight: "700", color: "#fff", overflow: "hidden", cursor: isEditing ? "pointer" : "default", flexShrink: 0 }}
+                  onClick={() => isEditing && profilePicRef.current.click()}>
+                  {formData.profilePic
+                    ? <img src={formData.profilePic} alt="profile" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    : initials}
+                  {isEditing && (
+                    <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "rgba(0,0,0,0.4)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                      <svg width="16" height="16" fill="none" stroke="#fff" strokeWidth="2" viewBox="0 0 24 24"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                    </div>
+                  )}
+                </div>
+                <input ref={profilePicRef} type="file" accept="image/*" style={{ display: "none" }} onChange={(e) => handleImageUpload(e, "profilePic")} />
+              </div>
+              <div style={{ paddingBottom: "4px" }}>
+                <h2 style={{ margin: 0, fontSize: "20px", color: colors.primary, fontWeight: "700" }}>{formData.name || "Student"}</h2>
+                <p style={{ margin: "2px 0 0", fontSize: "13px", color: colors.textLight }}>{formData.email}</p>
+                <p style={{ margin: "2px 0 0", fontSize: "13px", color: colors.textLight }}>{formData.department}{formData.year ? ` · Year ${formData.year}` : ""}{formData.section ? ` · Section ${formData.section}` : ""}</p>
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: "10px", paddingBottom: "4px" }}>
+              {isEditing ? (
+                <>
+                  <button onClick={() => { setIsEditing(false); setErrorMsg(""); setFieldErrors({}); }}
+                    style={{ padding: "10px 18px", borderRadius: "8px", border: `1px solid ${colors.border}`, background: "#fff", color: colors.textLight, fontWeight: "600", cursor: "pointer", fontSize: "14px" }}>
+                    Cancel
+                  </button>
+                  <button onClick={handleSave} disabled={saving}
+                    style={{ padding: "10px 20px", borderRadius: "8px", border: "none", background: "#10B981", color: "#fff", fontWeight: "600", cursor: "pointer", fontSize: "14px", opacity: saving ? 0.7 : 1 }}>
+                    {saving ? "Saving..." : "Save Changes"}
+                  </button>
+                </>
+              ) : (
+                <button onClick={() => setIsEditing(true)}
+                  style={{ padding: "10px 20px", borderRadius: "8px", border: "none", background: colors.secondary, color: "#fff", fontWeight: "600", cursor: "pointer", fontSize: "14px" }}>
+                  Edit Profile
+                </button>
+              )}
+            </div>
           </div>
         </div>
 
-        {/* Save Button */}
-        <div style={styles.buttonContainer}>
-          <button
-            onClick={() => setIsEditing(false)}
-            disabled={!isEditing}
-            style={{
-              ...styles.saveBtn,
-              opacity: !isEditing ? 0.6 : 1,
-            }}
-          >
-            Save Changes
-          </button>
+        {errorMsg && (
+          <div style={{ background: "#FEF2F2", border: "1px solid #FECACA", borderRadius: "8px", padding: "12px 16px", marginBottom: "16px", color: "#EF4444", fontSize: "14px" }}>
+            {errorMsg}
+          </div>
+        )}
+
+        {/* Personal Information */}
+        <div style={{ background: colors.card, borderRadius: "16px", border: `1px solid ${colors.border}`, padding: "28px 32px", marginBottom: "24px", boxShadow: "0 4px 16px rgba(0,0,0,0.05)" }}>
+          <h3 style={{ margin: "0 0 20px", fontSize: "16px", fontWeight: "700", color: colors.primary }}>Personal Information</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "18px" }}>
+            {personalFields.map((f) => (
+              <div key={f.name}>
+                <label style={labelStyle}>{f.label}</label>
+                <input
+                  type="text"
+                  name={f.name}
+                  value={formData[f.name]}
+                  onChange={handleChange}
+                  disabled={!isEditing || f.name === "email"}
+                  style={{ ...inputStyle(isEditing && f.name !== "email"), ...(fieldErrors[f.name] ? { borderColor: "#EF4444" } : {}) }}
+                />
+                {fieldErrors[f.name] && (
+                  <span style={{ fontSize: "12px", color: "#EF4444", marginTop: "4px", display: "block" }}>{fieldErrors[f.name]}</span>
+                )}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
-      </div>
-      </div>
+
+        {/* Professional Information */}
+        <div style={{ background: colors.card, borderRadius: "16px", border: `1px solid ${colors.border}`, padding: "28px 32px", boxShadow: "0 4px 16px rgba(0,0,0,0.05)" }}>
+          <h3 style={{ margin: "0 0 20px", fontSize: "16px", fontWeight: "700", color: colors.primary }}>Professional Information</h3>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "18px" }}>
+            {professionalFields.map((f) => (
+              <div key={f.name}>
+                <label style={labelStyle}>{f.label}</label>
+                <input
+                  type="text"
+                  name={f.name}
+                  value={formData[f.name]}
+                  onChange={handleChange}
+                  disabled={!isEditing}
+                  style={inputStyle(isEditing)}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+
+      </main>
     </div>
   );
 };
 
-export default StudentProfileDashboard;
-
-/* ===================== STYLES ===================== */
-
-const styles = {
-  container: {
-    backgroundColor: "#F8FAFC",
-    minHeight: "100vh",
-    fontFamily: "Arial, sans-serif",
-    display: "flex",
-    flexDirection: "column",
-  },
-
-  content: {
-    padding: "40px",
-    flex: 1,
-  },
-
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "30px",
-  },
-
-  editBtn: {
-    padding: "10px 18px",
-    backgroundColor: "#2563EB",
-    color: "#fff",
-    border: "none",
-    borderRadius: "6px",
-    cursor: "pointer",
-  },
-
-  card: {
-    backgroundColor: "#ffffff",
-    padding: "30px",
-    borderRadius: "10px",
-    boxShadow: "0 4px 12px rgba(0,0,0,0.08)",
-    marginBottom: "30px",
-  },
-
-  sectionTitle: {
-    marginBottom: "20px",
-  },
-
-  grid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
-    gap: "20px",
-  },
-
-  fieldGroup: {
-    display: "flex",
-    flexDirection: "column",
-  },
-
-  label: {
-    fontSize: "14px",
-    fontWeight: "600",
-    marginBottom: "6px",
-  },
-
-  input: {
-    padding: "10px",
-    borderRadius: "6px",
-    border: "1px solid #CBD5E1",
-    fontSize: "14px",
-  },
-
-  resumeBox: {
-    border: "1px dashed #CBD5E1",
-    padding: "20px",
-    borderRadius: "8px",
-    marginTop: "8px",
-  },
-
-  buttonContainer: {
-    marginTop: "30px",
-    display: "flex",
-    justifyContent: "flex-end",
-  },
-
-  saveBtn: {
-    padding: "10px 20px",
-    backgroundColor: "#16A34A",
-    color: "#fff",
-    border: "none",
-    borderRadius: "6px",
-    cursor: "pointer",
-  },
-};
+export default StudentProfile;

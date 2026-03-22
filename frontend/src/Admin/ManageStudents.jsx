@@ -14,11 +14,14 @@ const ManageStudents = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  const [students, setStudents] = useState([
-    { id: 1, name: "Rahul Verma", batch: "2024", department: "CSE", email: "rahul@student.edu", status: "Active" },
-    { id: 2, name: "Priya Singh", batch: "2025", department: "IT", email: "priya@student.edu", status: "Active" },
-    { id: 3, name: "Amit Patel", batch: "2024", department: "ECE", email: "amit@student.edu", status: "Active" },
-  ]);
+  const [students, setStudents] = useState([]);
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/student")
+      .then(res => res.json())
+      .then(data => setStudents(data))
+      .catch(err => console.error("Failed to fetch students:", err));
+  }, []);
 
   const colors = {
     primary: "#0F0E0E",
@@ -34,8 +37,9 @@ const ManageStudents = () => {
     s.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
-  const handleDelete = (id) => {
+  const handleDelete = async (id) => {
     if (window.confirm("Are you sure you want to delete this student?")) {
+      await fetch(`http://localhost:8080/api/student/${id}`, { method: "DELETE" });
       setStudents(students.filter(s => s.id !== id));
     }
   };

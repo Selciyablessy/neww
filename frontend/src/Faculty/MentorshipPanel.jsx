@@ -8,6 +8,7 @@ import {
   FiUsers,
   FiCalendar,
   FiBarChart2,
+  FiSearch,
   FiUser,
   FiBookOpen,
 } from "react-icons/fi";
@@ -215,7 +216,6 @@ const MentorshipPanel = () => {
           Mentorship Panel
         </h1>
         <p style={{ color: colors.textPrimary, marginBottom: "24px" }}>
-          Approve and assign mentorship between alumni and students.
         </p>
 
         <div
@@ -228,20 +228,24 @@ const MentorshipPanel = () => {
             flexWrap: "wrap",
           }}
         >
-          <input
-            type="text"
-            placeholder="Search by student or alumni..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            style={{
-              flex: "1 1 280px",
-              padding: "11px 14px",
-              borderRadius: "8px",
-              border: `1px solid ${colors.border}`,
-              outline: "none",
-              fontSize: "14px",
-            }}
-          />
+          <div style={{ position: "relative", flex: "1 1 280px" }}>
+            <FiSearch style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: colors.textSecondary }} />
+            <input
+              type="text"
+              placeholder="Search by student or alumni..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{
+                width: "100%",
+                padding: "11px 10px 11px 36px",
+                borderRadius: "8px",
+                border: `1px solid ${colors.border}`,
+                outline: "none",
+                fontSize: "14px",
+                boxSizing: "border-box",
+              }}
+            />
+          </div>
 
           <select
             value={statusFilter}

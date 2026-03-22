@@ -1,7 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import StudentHeader from "./StudentHeader";
-import StudentSidebar from "./StudentSidebar";
 
 const AlumniList = () => {
   const navigate = useNavigate();
@@ -16,57 +15,29 @@ const AlumniList = () => {
     textLight: "#6B7280",
   };
 
-  const container = {
-    maxWidth: "1250px",
-    margin: "0 auto",
-    padding: "0 24px",
-  };
-
   const [showDialog, setShowDialog] = useState(false);
   const [selectedAlumni, setSelectedAlumni] = useState(null);
-
-  // Dummy Data
-  const [alumni] = useState([
-    {
-      id: 1,
-      name: "Arun Kumar",
-      batch: "2018",
-      department: "CSE",
-      company: "TCS",
-      role: "Senior Developer",
-      skills: ["Java", "Spring Boot", "Microservices"],
-    },
-    {
-      id: 2,
-      name: "Meena S",
-      batch: "2017",
-      department: "IT",
-      company: "Infosys",
-      role: "Cloud Engineer",
-      skills: ["AWS", "DevOps", "Docker"],
-    },
-    {
-      id: 3,
-      name: "Karthik R",
-      batch: "2019",
-      department: "ECE",
-      company: "Zoho",
-      role: "Software Engineer",
-      skills: ["React", "Node.js", "MongoDB"],
-    },
-  ]);
-
+  const [alumni, setAlumni] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("");
   const [batchFilter, setBatchFilter] = useState("");
 
-  const filteredAlumni = alumni.filter((alum) => {
-    return (
-      alum.name.toLowerCase().includes(search.toLowerCase()) &&
-      (departmentFilter === "" || alum.department === departmentFilter) &&
-      (batchFilter === "" || alum.batch === batchFilter)
-    );
-  });
+  useEffect(() => {
+    fetch("http://localhost:8080/api/alumni/status/approved")
+      .then((r) => r.json())
+      .then((data) => { setAlumni(data); setLoading(false); })
+      .catch(() => setLoading(false));
+  }, []);
+
+  const departments = [...new Set(alumni.map((a) => a.department).filter(Boolean))];
+  const batches = [...new Set(alumni.map((a) => a.batch).filter(Boolean))];
+
+  const filteredAlumni = alumni.filter((alum) =>
+    alum.name.toLowerCase().includes(search.toLowerCase()) &&
+    (departmentFilter === "" || alum.department === departmentFilter) &&
+    (batchFilter === "" || alum.batch === batchFilter)
+  );
 
   const handleRequestClick = (alum) => {
     setSelectedAlumni(alum);
@@ -89,74 +60,66 @@ const AlumniList = () => {
       }}
     >
       <StudentHeader notificationCount={4} />
+      <main style={{ flex: 1, padding: "40px" }}>
+          <h2 style={{ color: colors.primary, marginBottom: "16px" }}>Explore Alumni Network</h2>
 
-      <div style={{ display: "flex", flex: 1 }}>
-        <StudentSidebar />
+          {/* Filters */}
+          <div style={{ display: "flex", gap: "12px", marginBottom: "24px", flexWrap: "wrap" }}>
+            <input
+              type="text" placeholder="Search by name..." value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: `1px solid ${colors.border}`, fontSize: "13px", minWidth: "200px" }}
+            />
+            <select value={departmentFilter} onChange={(e) => setDepartmentFilter(e.target.value)}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: `1px solid ${colors.border}`, fontSize: "13px", cursor: "pointer" }}>
+              <option value="">All Departments</option>
+              {departments.map((d) => <option key={d} value={d}>{d}</option>)}
+            </select>
+            <select value={batchFilter} onChange={(e) => setBatchFilter(e.target.value)}
+              style={{ padding: "8px 14px", borderRadius: "8px", border: `1px solid ${colors.border}`, fontSize: "13px", cursor: "pointer" }}>
+              <option value="">All Batches</option>
+              {batches.map((b) => <option key={b} value={b}>{b}</option>)}
+            </select>
+          </div>
 
-        <main style={{ flex: 1, padding: "40px" }}>
-        <h2 style={{ color: colors.primary, marginBottom: "10px" }}>
-          Explore Alumni Network
-        </h2>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))",
-            gap: "22px",
-          }}
-        >
-          {filteredAlumni.map((alum) => (
-            <div
-              key={alum.id}
-              style={{
-                background: colors.card,
-                borderRadius: "12px",
-                padding: "20px",
-                border: `1px solid ${colors.border}`,
-              }}
-            >
-              <h3 style={{ color: colors.secondary }}>{alum.name}</h3>
-              <p style={{ fontSize: "14px", color: colors.textLight }}>
-                {alum.department} • Batch {alum.batch}
-              </p>
-              <p style={{ fontSize: "14px" }}>
-                {alum.role} at <strong>{alum.company}</strong>
-              </p>
-
-              <div style={{ marginTop: "15px", display: "flex", gap: "10px" }}>
-  <button
-    onClick={() => navigate(`/alumni-profile/${alum.id}`)}
-    style={{
-      flex: 1,
-      padding: "8px",
-      borderRadius: "8px",
-      border: `1px solid ${colors.secondary}`,
-      background: "#fff",
-      cursor: "pointer",
-    }}
-  >
-    View Profile
-  </button>
-
-  <button
-    onClick={() => handleRequestClick(alum)}
-    style={{
-      flex: 1,
-      padding: "8px",
-      borderRadius: "8px",
-      border: "none",
-      backgroundColor: colors.secondary,
-      color: "#fff",
-      cursor: "pointer",
-    }}
-  >
-    Request
-  </button>
-</div>
-            </div>
-          ))}
-        </div>
-      </main>
+          {loading ? (
+            <p style={{ color: colors.textLight }}>Loading alumni...</p>
+          ) : filteredAlumni.length === 0 ? (
+            <p style={{ color: colors.textLight }}>No alumni found.</p>
+          ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "22px" }}>
+            {filteredAlumni.map((alum) => (
+              <div key={alum.id} style={{ background: colors.card, borderRadius: "12px", padding: "20px", border: `1px solid ${colors.border}` }}>
+                <div style={{ width: "44px", height: "44px", borderRadius: "50%", background: "#1D546D20", color: "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "18px", marginBottom: "10px" }}>
+                  {alum.name.charAt(0).toUpperCase()}
+                </div>
+                <h3 style={{ color: colors.secondary, margin: "0 0 4px" }}>{alum.name}</h3>
+                <p style={{ fontSize: "13px", color: colors.textLight, margin: "0 0 4px" }}>
+                  {alum.department || "—"} • Batch {alum.batch || "—"}
+                </p>
+                <p style={{ fontSize: "13px", margin: "0 0 4px" }}>
+                  {alum.jobTitle || "—"}
+                </p>
+                {alum.about && (
+                  <p style={{ fontSize: "12px", color: colors.textLight, margin: "4px 0", overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical" }}>
+                    {alum.about}
+                  </p>
+                )}
+                <div style={{ marginTop: "15px", display: "flex", gap: "10px" }}>
+                  <button onClick={() => navigate(`/alumni-profile/${alum.id}`)}
+                    style={{ flex: 1, padding: "8px", borderRadius: "8px", border: `1px solid ${colors.secondary}`, background: "#fff", cursor: "pointer", fontSize: "13px" }}>
+                    View Profile
+                  </button>
+                  <button onClick={() => handleRequestClick(alum)}
+                    style={{ flex: 1, padding: "8px", borderRadius: "8px", border: "none", backgroundColor: colors.secondary, color: "#fff", cursor: "pointer", fontSize: "13px" }}>
+                    Request
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+          )}
+        </main>
 
       {/* ================= DIALOG ================= */}
       {showDialog && (
@@ -228,7 +191,6 @@ const AlumniList = () => {
           </div>
         </div>
       )}
-      </div>
     </div>
   );
 };

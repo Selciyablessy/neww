@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StudentHeader from "./StudentHeader";
-import StudentSidebar from "./StudentSidebar";
 
 const StudentMentorship = () => {
   const navigate = useNavigate();
@@ -105,11 +104,7 @@ const StudentMentorship = () => {
       }}
     >
       <StudentHeader notificationCount={4} />
-
-      <div style={{ display: "flex", flex: 1 }}>
-        <StudentSidebar />
-
-        <main style={{ flex: 1, padding: "40px" }}>
+      <main style={{ flex: 1, padding: "40px" }}>
         <h2 style={{ color: colors.primary, marginBottom: "20px" }}>
           Mentorship Portal
         </h2>
@@ -254,7 +249,6 @@ const StudentMentorship = () => {
           ))}
         </div>
       </main>
-
       {/* ================= SUCCESS DIALOG ================= */}
       {showDialog && (
         <div
@@ -322,7 +316,6 @@ const StudentMentorship = () => {
           </div>
         </div>
       )}
-      </div>
     </div>
   );
 };

@@ -14,20 +14,40 @@ const UserApprovals = () => {
     window.scrollTo(0, 0);
   }, []);
 
-  const [pendingUsers, setPendingUsers] = useState([
-    { id: 1, name: "Rajesh Kumar", email: "rajesh@email.com", role: "Alumni", batch: "2020", department: "CSE", date: "2024-01-15" },
-    { id: 2, name: "Sneha Reddy", email: "sneha@email.com", role: "Alumni", batch: "2019", department: "IT", date: "2024-01-14" },
-    { id: 3, name: "Dr. Patel", email: "patel@college.edu", role: "Faculty", batch: "-", department: "ECE", date: "2024-01-13" },
-  ]);
+  const [pendingUsers, setPendingUsers] = useState([]);
+  const [approvedUsers, setApprovedUsers] = useState([]);
+  const [rejectedUsers, setRejectedUsers] = useState([]);
 
-  const [approvedUsers, setApprovedUsers] = useState([
-    { id: 101, name: "Arun Kumar", email: "arun@email.com", role: "Alumni", batch: "2021", department: "CSE", date: "2024-01-10" },
-    { id: 102, name: "Dr. Sharma", email: "sharma@college.edu", role: "Faculty", batch: "-", department: "IT", date: "2024-01-09" },
-  ]);
+  useEffect(() => {
+    const fetchAll = async () => {
+      try {
+        const [aRes, fRes, sRes] = await Promise.all([
+          fetch("http://localhost:8080/api/alumni/status/Pending"),
+          fetch("http://localhost:8080/api/faculty/status/Pending"),
+          fetch("http://localhost:8080/api/student/status/Pending"),
+        ]);
+        const [a, f, s] = await Promise.all([aRes.json(), fRes.json(), sRes.json()]);
+        setPendingUsers([...a, ...f, ...s]);
 
-  const [rejectedUsers, setRejectedUsers] = useState([
-    { id: 201, name: "Test User", email: "test@email.com", role: "Alumni", batch: "2018", department: "ECE", date: "2024-01-08", reason: "Invalid credentials" },
-  ]);
+        const [aRes2, fRes2, sRes2] = await Promise.all([
+          fetch("http://localhost:8080/api/alumni/status/Approved"),
+          fetch("http://localhost:8080/api/faculty/status/Approved"),
+          fetch("http://localhost:8080/api/student/status/Approved"),
+        ]);
+        const [a2, f2, s2] = await Promise.all([aRes2.json(), fRes2.json(), sRes2.json()]);
+        setApprovedUsers([...a2, ...f2, ...s2]);
+
+        const [aRes3, fRes3, sRes3] = await Promise.all([
+          fetch("http://localhost:8080/api/alumni/status/Rejected"),
+          fetch("http://localhost:8080/api/faculty/status/Rejected"),
+          fetch("http://localhost:8080/api/student/status/Rejected"),
+        ]);
+        const [a3, f3, s3] = await Promise.all([aRes3.json(), fRes3.json(), sRes3.json()]);
+        setRejectedUsers([...a3, ...f3, ...s3]);
+      } catch (err) { console.error(err); }
+    };
+    fetchAll();
+  }, []);
 
   const colors = {
     primary: "#0F0E0E",
@@ -38,20 +58,28 @@ const UserApprovals = () => {
     textLight: "#6B7280",
   };
 
-  const handleApprove = (id) => {
-    const user = pendingUsers.find(u => u.id === id);
+  const handleApprove = async (id, role) => {
     if (window.confirm("Approve this user registration?")) {
-      setPendingUsers(pendingUsers.filter(u => u.id !== id));
+      const endpointMap = { Alumni: "alumni", Faculty: "faculty", Student: "student" };
+      const res = await fetch(`http://localhost:8080/api/${endpointMap[role]}/${id}/approve`, { method: "PUT" });
+      const user = await res.json();
+      setPendingUsers(pendingUsers.filter(u => !(u.id === id && u.role === role)));
       setApprovedUsers([...approvedUsers, user]);
     }
   };
 
-  const handleReject = (id) => {
-    const user = pendingUsers.find(u => u.id === id);
+  const handleReject = async (id, role) => {
     const reason = prompt("Enter rejection reason:");
     if (reason) {
-      setPendingUsers(pendingUsers.filter(u => u.id !== id));
-      setRejectedUsers([...rejectedUsers, { ...user, reason }]);
+      const endpointMap = { Alumni: "alumni", Faculty: "faculty", Student: "student" };
+      const res = await fetch(`http://localhost:8080/api/${endpointMap[role]}/${id}/reject`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ reason })
+      });
+      const user = await res.json();
+      setPendingUsers(pendingUsers.filter(u => !(u.id === id && u.role === role)));
+      setRejectedUsers([...rejectedUsers, user]);
     }
   };
 
@@ -130,10 +158,10 @@ const UserApprovals = () => {
                       <td style={{ padding: "12px" }}>{user.department}</td>
                       <td style={{ padding: "12px", color: colors.textLight, fontSize: "13px" }}>{user.date}</td>
                       <td style={{ padding: "12px", textAlign: "center" }}>
-                        <button onClick={() => handleApprove(user.id)} style={{ padding: "6px 12px", marginRight: "8px", background: "#10B981", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: "13px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <button onClick={() => handleApprove(user.id, user.role)} style={{ padding: "6px 12px", marginRight: "8px", background: "#10B981", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: "13px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
                           <FiCheck size={14} /> Approve
                         </button>
-                        <button onClick={() => handleReject(user.id)} style={{ padding: "6px 12px", background: "#EF4444", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: "13px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <button onClick={() => handleReject(user.id, user.role)} style={{ padding: "6px 12px", background: "#EF4444", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: "13px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
                           <FiX size={14} /> Reject
                         </button>
                       </td>

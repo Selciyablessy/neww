@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StudentHeader from "./StudentHeader";
-import StudentSidebar from "./StudentSidebar";
 
 const MyMentorship = () => {
   const navigate = useNavigate();
@@ -129,11 +128,7 @@ const MyMentorship = () => {
       }}
     >
       <StudentHeader notificationCount={4} />
-
-      <div style={{ display: "flex", flex: 1 }}>
-        <StudentSidebar />
-
-        <main style={{ flex: 1, padding: "40px" }}>
+      <main style={{ flex: 1, padding: "40px" }}>
           <div
             style={{
               background: "#FFFFFF",
@@ -301,7 +296,6 @@ const MyMentorship = () => {
           </p>
         )}
       </main>
-      </div>
     </div>
   );
 };

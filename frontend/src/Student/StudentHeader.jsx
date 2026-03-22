@@ -1,12 +1,27 @@
 import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import logo from "../assets/gradlink-dark.png";
 import { FiBell } from "react-icons/fi";
+import useNotifications from "./useNotifications";
 
-const StudentHeader = ({ notificationCount = 4 }) => {
+const StudentHeader = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [showLogout, setShowLogout] = useState(false);
+  const student = JSON.parse(localStorage.getItem("user") || "{}");
+  const { unreadCount } = useNotifications(student.id);
+
+  const navItems = [
+    { label: "Home", path: "/student-dashboard" },
+    { label: "Alumni", path: "/alumni-list" },
+    { label: "Mentorship", path: "/request-mentorship" },
+    { label: "Sessions", path: "/my-mentorship" },
+    { label: "Workshops", path: "/student-workshops" },
+    { label: "Internships", path: "/student-internships" },
+    { label: "Profile", path: "/student-profile" },
+    { label: "Inbox", path: "/student-inbox" },
+  ];
 
   const colors = {
     primary: "#041822",
@@ -180,75 +195,36 @@ const StudentHeader = ({ notificationCount = 4 }) => {
             />
           </div>
 
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "26px",
-              fontSize: "14px",
-              fontWeight: "500",
-              color: "#E2E8F0",
-            }}
-          >
-            <span
-              style={{ cursor: "pointer" }}
-              onClick={() => navigate("/alumni-list")}
-            >
-              Alumni
-            </span>
-
-            <span
-              style={{ cursor: "pointer" }}
-              onClick={() => navigate("/my-mentorship")}
-            >
-              Mentorship
-            </span>
-
-            <div
-              onClick={() => navigate("/student-notifications")}
-              style={{
-                position: "relative",
-                cursor: "pointer",
-                padding: "6px",
-                borderRadius: "8px",
-              }}
-            >
-              <FiBell size={22} color="#E2E8F0" />
-
-              {notificationCount > 0 && (
+          <div style={{ display: "flex", alignItems: "center", gap: "20px", fontSize: "14px", fontWeight: "500", color: "#E2E8F0" }}>
+            {navItems.map((item) => {
+              const isActive = location.pathname === item.path;
+              return (
                 <span
+                  key={item.path}
+                  onClick={() => navigate(item.path)}
                   style={{
-                    position: "absolute",
-                    top: "-6px",
-                    right: "-6px",
-                    background: "#EF4444",
-                    color: "#fff",
-                    fontSize: "10px",
-                    fontWeight: "700",
-                    borderRadius: "50%",
-                    width: "20px",
-                    height: "20px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    boxShadow: "0 0 0 2px #041822",
+                    cursor: "pointer",
+                    color: isActive ? colors.accent : "#E2E8F0",
+                    fontWeight: isActive ? "600" : "500",
+                    borderBottom: isActive ? `2px solid ${colors.accent}` : "2px solid transparent",
+                    paddingBottom: "2px",
                   }}
                 >
-                  {formatUnread(notificationCount)}
+                  {item.label}
+                </span>
+              );
+            })}
+
+            <div onClick={() => navigate("/student-notifications")} style={{ position: "relative", cursor: "pointer", padding: "6px", borderRadius: "8px" }}>
+              <FiBell size={22} color="#E2E8F0" />
+              {unreadCount > 0 && (
+                <span style={{ position: "absolute", top: "-6px", right: "-6px", background: "#EF4444", color: "#fff", fontSize: "10px", fontWeight: "700", borderRadius: "50%", width: "20px", height: "20px", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 0 2px #041822" }}>
+                  {unreadCount > 9 ? "9+" : unreadCount}
                 </span>
               )}
             </div>
 
-            <span
-              onClick={() => setShowLogout(true)}
-              style={{
-                cursor: "pointer",
-                color: colors.accent,
-                fontWeight: 600,
-              }}
-            >
-              Logout
-            </span>
+            <span onClick={() => setShowLogout(true)} style={{ cursor: "pointer", color: colors.accent, fontWeight: 600 }}>Logout</span>
           </div>
         </div>
       </header>

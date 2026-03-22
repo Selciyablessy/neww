@@ -1,11 +1,12 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import logo from "../assets/gradlink-light.png";
+import logo from "../assets/gradlink-dark.png";
 const Signup = () => {
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
-const [showSuccess, setShowSuccess] = useState(false);
+  const [showSuccess, setShowSuccess] = useState(false);
+  const [error, setError] = useState("");
   const [formData, setFormData] = useState({
     name: "",
     email: "",
@@ -37,56 +38,66 @@ const [showSuccess, setShowSuccess] = useState(false);
     formData.password === formData.confirmPassword;
 
   const handleChange = (e) => {
-    setFormData((prev) => ({
-      ...prev,
-      [e.target.name]: e.target.value,
-    }));
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }));
+    setError("");
   };
 
-  // ✅ Step 1 Validation
   const handleNext = () => {
     const { name, email, password, confirmPassword } = formData;
-
     if (!name || !email || !password || !confirmPassword) {
-      alert("Please fill all basic & security fields.");
+      setError("Please fill all basic & security fields.");
       return;
     }
-
     if (!isPasswordValid) {
-      alert(
-        "Password must include small, capital, number & special character."
-      );
+      setError("Password must include small, capital, number & special character.");
       return;
     }
-
     if (password !== confirmPassword) {
-      alert("Passwords do not match!");
+      setError("Passwords do not match!");
       return;
     }
-
+    setError("");
     setStep(2);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     const { role, batch } = formData;
 
     if (!role) {
-      alert("Please select your role.");
+      setError("Please select your role.");
       return;
     }
-
     if (role === "Student" && !batch) {
-      alert("Please enter your batch (e.g., 2023-2027).");
+      setError("Please enter your batch (e.g., 2023-2027).");
       return;
     }
 
-setShowSuccess(true);
+    try {
+      const endpointMap = {
+        Alumni: "http://localhost:8080/api/alumni/register",
+        Faculty: "http://localhost:8080/api/faculty/register",
+        Student: "http://localhost:8080/api/student/register",
+      };
+      const endpoint = endpointMap[formData.role];
 
-// Auto redirect after animation
-setTimeout(() => {
-  navigate("/login");
-}, 2500);
+      const response = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData)
+      });
+
+      if (!response.ok) {
+        const msg = await response.text();
+        setError(msg);
+        return;
+      }
+
+      setShowSuccess(true);
+      setTimeout(() => navigate("/login"), 2500);
+    } catch {
+      setError("Unable to connect to server. Please try again.");
+    }
   };
 
   const container = {
@@ -158,56 +169,30 @@ setTimeout(() => {
         <header
           style={{
             width: "100%",
-            padding: "14px 40px",
+            height: "64px",
             display: "flex",
-            justifyContent: "space-between",
             alignItems: "center",
-            backgroundColor: "rgba(255,255,255,0.85)",
-            backdropFilter: "blur(6px)",
-            boxShadow: "0 2px 12px rgba(0,0,0,0.08)",
+            justifyContent: "space-between",
+            backgroundColor: "#041822",
+            padding: "0 40px",
+            boxSizing: "border-box",
           }}
         >
-          {/* PREMIUM GRADLINK LIGHT LOGO (NO TEXT) */}
-<div
-  onClick={() => navigate("/")}
-  style={{
-    display: "flex",
-    alignItems: "center",
-    cursor: "pointer",
-    transition: "transform 0.3s ease",
-  }}
-  onMouseEnter={(e) => (e.currentTarget.style.transform = "scale(1.05)")}
-  onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
->
-<img
-  src={logo}
-  alt="Gradlink"
-  style={{
-    height: "43px",            // keeps header size SAME
-    width: "auto",             // prevents stretching
-    objectFit: "contain",
-    transform: "scale(1.6)",   // 🔥 makes logo BIGGER visually
-    transformOrigin: "left center", // keeps position aligned
-  }}
-/>
-</div>
+          <div
+            onClick={() => navigate("/")}
+            style={{ display: "flex", alignItems: "center", cursor: "pointer" }}
+          >
+            <img
+              src={logo}
+              alt="Gradlink"
+              style={{ height: "48px", width: "auto", objectFit: "contain" }}
+            />
+          </div>
 
-          <div style={{ display: "flex", gap: "30px", fontWeight: 500 }}>
-            <span onClick={() => navigate("/about")} style={{ cursor: "pointer" }}>
-              About
-            </span>
-            <span
-              onClick={() => navigate("/contact")}
-              style={{ cursor: "pointer" }}
-            >
-              Contact
-            </span>
-            <span
-              onClick={() => navigate("/login")}
-              style={{ cursor: "pointer", color: "#1B3A52", fontWeight: 600 }}
-            >
-              Login
-            </span>
+          <div style={{ display: "flex", gap: "30px", fontWeight: 500, color: "#E2E8F0", fontSize: "14px" }}>
+            <span onClick={() => navigate("/about")} style={{ cursor: "pointer" }}>About</span>
+            <span onClick={() => navigate("/contact")} style={{ cursor: "pointer" }}>Contact</span>
+            <span onClick={() => navigate("/login")} style={{ cursor: "pointer", color: "#5F9598", fontWeight: 600 }}>Login</span>
           </div>
         </header>
 
@@ -247,6 +232,11 @@ setTimeout(() => {
             </p>
 
             <form onSubmit={handleSubmit}>
+              {error && (
+                <div style={{ background: "#FEE2E2", color: "#B91C1C", padding: "10px 14px", borderRadius: "8px", fontSize: "13.5px", marginBottom: "14px", fontWeight: "500" }}>
+                  ⚠️ {error}
+                </div>
+              )}
               {/* 🔹 STEP 1 */}
               {step === 1 && (
                 <>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import logoDark from "../assets/darktheme.png";
@@ -16,27 +16,60 @@ const FacultyProfile = () => {
   const navigate = useNavigate();
   const { colors } = useTheme();
 
+  const [profileImage, setProfileImage] = useState("");
+  const [coverImage, setCoverImage] = useState("");
+  const [isEditing, setIsEditing] = useState(false);
+  const [saveMsg, setSaveMsg] = useState("");
+  const [phoneError, setPhoneError] = useState("");
+  const profilePicRef = useRef();
+  const coverPhotoRef = useRef();
+
+  const faculty = JSON.parse(localStorage.getItem("user") || "{}");
+
+  const [formData, setFormData] = useState({
+    name: faculty.name || "",
+    email: faculty.email || "",
+    phone: faculty.phone || "",
+    linkedin: faculty.linkedin || "",
+    department: faculty.department || "",
+    designation: faculty.designation || "",
+    experience: faculty.experience || "",
+    specialization: faculty.specialization || "",
+    monitoringClass: faculty.monitoringClass || "",
+    monitoringSection: faculty.monitoringSection || "",
+  });
+
   useEffect(() => {
     window.scrollTo(0, 0);
+    fetch(`http://localhost:8080/api/faculty`)
+      .then((r) => r.json())
+      .then((list) => {
+        const me = list.find((f) => f.id === faculty.id);
+        if (me) {
+          setProfileImage(me.profilePic || "");
+          setCoverImage(me.coverPhoto || "");
+          setFormData({
+            name: me.name || "",
+            email: me.email || "",
+            phone: me.phone || "",
+            linkedin: me.linkedin || "",
+            department: me.department || "",
+            designation: me.designation || "",
+            experience: me.experience || "",
+            specialization: me.specialization || "",
+            monitoringClass: me.monitoringClass || "",
+            monitoringSection: me.monitoringSection || "",
+          });
+        } else {
+          setProfileImage(faculty.profilePic || "");
+          setCoverImage(faculty.coverPhoto || "");
+        }
+      })
+      .catch(() => {
+        setProfileImage(faculty.profilePic || "");
+        setCoverImage(faculty.coverPhoto || "");
+      });
   }, []);
-
-  /* ========================== 🖼 IMAGE STATES ========================== */
-  const [profileImage, setProfileImage] = useState(null);
-  const [coverImage, setCoverImage] = useState(null);
-const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
-  /* ========================== 📄 FORM STATE ========================== */
-  const [formData, setFormData] = useState({
-  name: "Dr. Meena Krishnan",
-  email: "meena@university.edu",
-  phone: "+91 9876543210",
-  linkedin: "https://www.linkedin.com/in/meena-krishnan",
-  department: "Computer Science",
-  designation: "Associate Professor",
-  experience: "8 Years",
-  specialization: "Artificial Intelligence",
-  monitoringClass: "Third Year",
-  monitoringSection: "Section A",
-});
 
   /* ========================== 🧭 NAV ITEMS ========================== */
   const navItems = [
@@ -74,23 +107,51 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
   ];
 
   /* ========================== 🖼 IMAGE HANDLERS ========================== */
-  const handleProfileUpload = (e) => {
+  const toBase64 = (file) => new Promise((res, rej) => {
+    const reader = new FileReader();
+    reader.onload = () => res(reader.result);
+    reader.onerror = rej;
+    reader.readAsDataURL(file);
+  });
+
+  const handleProfileUpload = async (e) => {
     const file = e.target.files[0];
-    if (file) {
-      setProfileImage(URL.createObjectURL(file));
-    }
+    if (file) setProfileImage(await toBase64(file));
   };
 
-  const handleCoverUpload = (e) => {
+  const handleCoverUpload = async (e) => {
     const file = e.target.files[0];
-    if (file) {
-      setCoverImage(URL.createObjectURL(file));
-    }
+    if (file) setCoverImage(await toBase64(file));
   };
 
   /* ========================== 📄 FORM HANDLER ========================== */
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
+  };
+
+  const handleSave = async () => {
+    if (formData.phone && !/^\d{10}$/.test(formData.phone)) {
+      setPhoneError("Phone number must be exactly 10 digits.");
+      return;
+    }
+    setPhoneError("");
+    try {
+      const { password, ...safeUser } = faculty;
+      const res = await fetch(`http://localhost:8080/api/faculty/${faculty.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...safeUser, ...formData, profilePic: profileImage, coverPhoto: coverImage }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const updated = await res.json();
+      localStorage.setItem("user", JSON.stringify(updated));
+      setSaveMsg("Profile updated successfully!");
+      setIsEditing(false);
+      setTimeout(() => setSaveMsg(""), 3000);
+    } catch (e) {
+      setSaveMsg(e.message || "Failed to save. Please try again.");
+      setTimeout(() => setSaveMsg(""), 4000);
+    }
   };
 
   /* ========================== 🎨 STYLES ========================== */
@@ -233,12 +294,6 @@ const [isEditing, setIsEditing] = useState(false); // ⭐ NEW
 
       {/* ================= MAIN CONTENT ================= */}
       <div style={{ ...styles.container, paddingTop: "28px" }}>
-        <h1 style={{ margin: 0, fontSize: "26px", color: colors.textPrimary }}>
-          Faculty Profile
-        </h1>
-        <p style={{ color: colors.textPrimary, marginBottom: "24px" }}>
-          Manage and update your personal and professional information.
-        </p>
 
         {/* ================= COVER + PROFILE (PREMIUM LINKEDIN STYLE) ================= */}
         <div
@@ -415,12 +470,11 @@ onClick={() => {
               <input
   name="email"
   value={formData.email}
-  onChange={handleChange}
-  disabled={!isEditing}
+  disabled
   style={{
     ...styles.input,
-    background: !isEditing ? "#F8FAFC" : "#ffffff",
-    cursor: !isEditing ? "not-allowed" : "text",
+    background: "#F8FAFC",
+    cursor: "not-allowed",
   }}
 />
             </div>
@@ -430,14 +484,18 @@ onClick={() => {
               <input
   name="phone"
   value={formData.phone}
-  onChange={handleChange}
+  onChange={(e) => { handleChange(e); setPhoneError(""); }}
+  onKeyDown={(e) => { if (!/[0-9]/.test(e.key) && !['Backspace','Delete','ArrowLeft','ArrowRight','Tab'].includes(e.key)) e.preventDefault(); }}
+  maxLength={10}
   disabled={!isEditing}
   style={{
     ...styles.input,
     background: !isEditing ? "#F8FAFC" : "#ffffff",
     cursor: !isEditing ? "not-allowed" : "text",
+    borderColor: phoneError ? "#EF4444" : colors.border,
   }}
 />
+              {phoneError && <span style={{ fontSize: "12px", color: "#EF4444", marginTop: "4px", display: "block" }}>{phoneError}</span>}
             </div>
 
             <div style={styles.fieldGroup}>
@@ -510,6 +568,7 @@ onClick={() => {
   name="experience"
   value={formData.experience}
   onChange={handleChange}
+  onKeyDown={(e) => { if (!/[0-9]/.test(e.key) && !['Backspace','Delete','ArrowLeft','ArrowRight','Tab'].includes(e.key)) e.preventDefault(); }}
   disabled={!isEditing}
   style={{
     ...styles.input,
@@ -575,31 +634,21 @@ onClick={() => {
             </div>
           </div>
 
-          <div
-            style={{
-              marginTop: "30px",
-              display: "flex",
-              justifyContent: "flex-end",
-              gap: "12px",
-            }}
-          >
+          <div style={{ marginTop: "30px", display: "flex", justifyContent: "flex-end", gap: "12px", alignItems: "center" }}>
+            {saveMsg && (
+              <span style={{ fontSize: "13px", fontWeight: "500", color: saveMsg.includes("success") ? "#15803D" : "#B91C1C" }}>
+                {saveMsg}
+              </span>
+            )}
+            <button onClick={() => navigate("/faculty-dashboard")} style={styles.cancelBtn}>Cancel</button>
             <button
-              onClick={() => navigate("/faculty-dashboard")}
-              style={styles.cancelBtn}
+              onClick={handleSave}
+              disabled={!isEditing}
+              style={{ ...styles.saveBtn, opacity: !isEditing ? 0.6 : 1, cursor: !isEditing ? "not-allowed" : "pointer" }}
             >
-              Cancel
+              Save Changes
             </button>
-<button
-  onClick={() => setIsEditing(false)}
-  disabled={!isEditing}
-  style={{
-    ...styles.saveBtn,
-    opacity: !isEditing ? 0.6 : 1,
-    cursor: !isEditing ? "not-allowed" : "pointer",
-  }}
->
-  Save Changes
-</button>          </div>
+          </div>
         </div>
       </div>
     </div>

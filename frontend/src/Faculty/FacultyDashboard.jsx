@@ -4,17 +4,41 @@ import { motion, AnimatePresence } from "framer-motion";
 import logo from "../assets/gradlink-dark.png";
 import { FiBell } from "react-icons/fi";
 import { useTheme } from "../context/ThemeContext";
+import useFacultyNotifications from "./useFacultyNotifications";
 
 const FacultyDashboard = () => {
   const navigate = useNavigate();
   const [showLogout, setShowLogout] = useState(false);
   const { theme, toggleTheme, colors: themeColors } = useTheme();
 
-  const [unreadMessages] = useState(3);
-  const [notifications] = useState(5);
+  const faculty = JSON.parse(localStorage.getItem("user") || "{}");
+  const { unreadCount: notifications, unreadMessages } = useFacultyNotifications(faculty.id);
+  const [stats, setStats] = useState({ students: "...", alumni: "...", mentorship: "...", events: "..." });
+  const [loginTime] = useState(() => {
+    const t = localStorage.getItem("faculty_login_time");
+    return t ? new Date(t).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" }) : null;
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    Promise.all([
+      fetch("http://localhost:8080/api/student").then((r) => r.json()),
+      fetch("http://localhost:8080/api/alumni/status/approved").then((r) => r.json()),
+      fetch("http://localhost:8080/api/events").then((r) => r.json()),
+    ])
+      .then(([students, alumni, events]) => {
+        const today = new Date(); today.setHours(0,0,0,0);
+        const upcoming = Array.isArray(events)
+          ? events.filter(e => e.date && new Date(e.date) >= today).length
+          : 0;
+        setStats((prev) => ({
+          ...prev,
+          students: Array.isArray(students) ? students.length : 0,
+          alumni: Array.isArray(alumni) ? alumni.length : 0,
+          events: upcoming,
+        }));
+      })
+      .catch(() => setStats((prev) => ({ ...prev, students: "N/A", alumni: "N/A", events: "N/A" })));
   }, []);
 
   const colors = {
@@ -343,6 +367,7 @@ const FacultyDashboard = () => {
                   }}
                 >
                   {notifications > 4 ? "4+" : notifications}
+
                 </span>
               )}
             </div>
@@ -391,6 +416,12 @@ const FacultyDashboard = () => {
           <p style={{ color: colors.textLight, fontSize: "14px" }}>
             Manage students, alumni engagement, mentorship, and academic insights.
           </p>
+          {loginTime && (
+            <p style={{ color: colors.textLight, fontSize: "13px", marginTop: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Last login: {loginTime}
+            </p>
+          )}
         </div>
 
         <div
@@ -402,10 +433,10 @@ const FacultyDashboard = () => {
           }}
         >
           {[
-            { value: "240", label: "Total Students" },
-            { value: "120", label: "Active Alumni" },
-            { value: "18", label: "Mentorship Requests" },
-            { value: "6", label: "Upcoming Events" },
+            { value: stats.students, label: "Total Students" },
+            { value: stats.alumni, label: "Active Alumni" },
+            { value: stats.mentorship, label: "Mentorship Requests" },
+            { value: stats.events, label: "Upcoming Events" },
           ].map((item, i) => (
             <div key={i} style={statCard}>
               <h3 style={{ color: colors.secondary, margin: 0 }}>

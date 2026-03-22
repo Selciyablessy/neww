@@ -4,29 +4,39 @@ import logo from "../assets/gradlink-dark.png";
 const Contact = () => {
   const navigate = useNavigate();
 
-  const [formData, setFormData] = useState({
-    name: "",
-    email: "",
-    role: "",
-    message: ""
-  });
+  const [formData, setFormData] = useState({ name: "", email: "", role: "", message: "" });
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+  const [loading, setLoading] = useState(false);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
+    setError("");
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    alert("Your inquiry has been submitted to the AMS Help Desk.");
-    setFormData({
-      name: "",
-      email: "",
-      role: "",
-      message: ""
-    });
+    setError("");
+    setSuccess("");
+    setLoading(true);
+    try {
+      const res = await fetch("http://localhost:8080/api/contact/submit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(formData)
+      });
+      const data = await res.text();
+      if (!res.ok) {
+        setError(data);
+      } else {
+        setSuccess("Your inquiry has been submitted to the AMS Help Desk.");
+        setFormData({ name: "", email: "", role: "", message: "" });
+      }
+    } catch {
+      setError("Server error. Please try again later.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   const container = {
@@ -57,39 +67,23 @@ const Contact = () => {
       {/* ================= HEADER ================= */}
       <div
         style={{
-          background:"#041822",
+          background: "#041822",
           boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
-          padding: "16px 30px",
           position: "sticky",
           top: 0,
-          zIndex: 1000
+          zIndex: 1000,
+          height: "64px",
+          display: "flex",
+          alignItems: "center",
+          padding: "0 40px",
+          boxSizing: "border-box",
+          justifyContent: "space-between",
         }}
       >
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          
-          {/* LOGO */}
-          <div
-  onClick={() => navigate("/")}
-  style={{
-    display: "flex",
-    alignItems: "center",
-    cursor: "pointer",
-  }}
->
-  <img
-  src={logo}
-  alt="GradLink Logo"
-  style={{
-    height: "43px",            // same base height as login/signup
-    width: "auto",
-    objectFit: "contain",
-    transform: "scale(1.6)",   // 🔥 makes logo bigger visually
-    transformOrigin: "left center" // keeps alignment clean
-  }}
-/>
-</div>
+          <div onClick={() => navigate("/")} style={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
+            <img src={logo} alt="GradLink Logo" style={{ height: "48px", width: "auto", objectFit: "contain" }} />
+          </div>
 
-          {/* NAVIGATION */}
           <div style={{ display: "flex", gap: "28px" }}>
             {[
               { name: "Home", path: "/" },
@@ -106,20 +100,17 @@ const Contact = () => {
                 style={{
                   cursor: "pointer",
                   fontWeight: "500",
-                  color: item.name === "Contact" ? "#1B3A52" : "#d6e0ea",
+                  fontSize: "14px",
+                  color: item.name === "Contact" ? "#5F9598" : "#E2E8F0",
                   position: "relative",
                   paddingBottom: "5px"
                 }}
               >
                 {item.name}
-                <span
-                  className="nav-underline"
-                  style={{ width: item.name === "Contact" ? "100%" : "0%" }}
-                />
+                <span className="nav-underline" style={{ width: item.name === "Contact" ? "100%" : "0%" }} />
               </div>
             ))}
           </div>
-        </div>
       </div>
 
       {/* ================= PAGE TITLE ================= */}
@@ -222,8 +213,8 @@ const Contact = () => {
             >
               <option value="">Select Role</option>
               <option value="Alumni">Alumni</option>
+              <option value="Faculty">Faculty</option>
               <option value="Student">Student</option>
-              <option value="Admin">Admin</option>
             </select>
 
             <label style={labelStyle}>Message / Query</label>
@@ -237,19 +228,24 @@ const Contact = () => {
               placeholder="Enter your query related to AMS..."
             />
 
+            {error && <p style={{ color: "red", marginBottom: "10px", fontSize: "14px" }}>{error}</p>}
+            {success && <p style={{ color: "green", marginBottom: "10px", fontSize: "14px" }}>{success}</p>}
+
             <button
               type="submit"
+              disabled={loading}
               style={{
                 backgroundColor: "#1B3A52",
                 color: "white",
                 padding: "10px 20px",
                 border: "none",
                 borderRadius: "6px",
-                cursor: "pointer",
-                fontWeight: "600"
+                cursor: loading ? "not-allowed" : "pointer",
+                fontWeight: "600",
+                opacity: loading ? 0.7 : 1
               }}
             >
-              Submit Inquiry
+              {loading ? "Submitting..." : "Submit Inquiry"}
             </button>
           </form>
         </div>

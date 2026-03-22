@@ -13,7 +13,7 @@ const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const dropdownRef = useRef(null);
-  const { theme, toggleTheme, colors } = useTheme();
+  const { theme, toggleTheme, colors, themeError } = useTheme();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
 
@@ -48,8 +48,8 @@ const Dashboard = () => {
     padding: 0,
   },
     header: {
-      background: colors.headerBg,
-      borderBottom: `1px solid ${colors.border}`,
+      background: "#041822",
+      borderBottom: "1px solid #0a2535",
       position: "sticky",
       top: 0,
       zIndex: 1000,
@@ -73,13 +73,13 @@ const Dashboard = () => {
       display: "flex",
       alignItems: "center",
       gap: "20px",
-      color: colors.headerText,
+      color: "#E2E8F0",
     },
     navCenter: {
       display: "flex",
       alignItems: "center",
       gap: "28px",
-      color: colors.headerText,
+      color: "#E2E8F0",
       fontSize: "14px",
       fontWeight: 500,
       marginLeft: "40px",
@@ -170,7 +170,7 @@ const Dashboard = () => {
     },
     notificationItem: {
       padding: "10px 0",
-      borderBottom: "1px solid #eee",
+      borderBottom: `1px solid ${colors.border}`,
     },
     iconWrapper: {
       position: "relative",
@@ -182,6 +182,19 @@ const Dashboard = () => {
 
   return (
     <div style={styles.page}>
+
+      {/* ===== THEME ERROR TOAST ===== */}
+      {themeError && (
+        <div style={{
+          position: "fixed", bottom: "24px", right: "24px", zIndex: 99999,
+          background: "#EF4444", color: "#fff", padding: "12px 20px",
+          borderRadius: "10px", fontSize: "14px", fontWeight: "500",
+          boxShadow: "0 6px 20px rgba(0,0,0,0.2)",
+          display: "flex", alignItems: "center", gap: "8px"
+        }}>
+          ⚠️ {themeError}
+        </div>
+      )}
       {/* ===== LOGOUT MODAL ===== */}
       <AnimatePresence>
         {showLogout && (
@@ -314,6 +327,7 @@ const Dashboard = () => {
               { label: "Mentorship", path: "/alumni-mentorship" },
               { label: "Posts", path: "/alumni-post" },
               { label: "Directory", path: "/directory" },
+              { label: "Inbox", path: "/alumni-inbox" },
             ].map((item, index) => {
               const isActive = location.pathname === item.path;
               return (
@@ -322,7 +336,7 @@ const Dashboard = () => {
                   onClick={() => navigate(item.path)}
                   style={{
                     cursor: "pointer",
-                    color: isActive ? "#5F9598" : colors.headerText,
+                    color: isActive ? "#5F9598" : "#E2E8F0",
                     fontWeight: isActive ? 600 : 500,
                     borderBottom: isActive
                       ? "2px solid #5F9598"
@@ -344,7 +358,7 @@ const Dashboard = () => {
               onClick={() => setShowNotifications((prev) => !prev)}
             >
               <Badge badgeContent={notifications.length} color="error">
-                <NotificationsNoneIcon style={{ color: colors.headerText, fontSize: "24px" }} />
+                <NotificationsNoneIcon style={{ color: "#E2E8F0", fontSize: "24px" }} />
               </Badge>
 
               {showNotifications && (
@@ -365,16 +379,17 @@ const Dashboard = () => {
             </div>
 
             <ChatBubbleOutlineIcon
-              style={{ color: colors.headerText, cursor: "pointer", fontSize: "24px" }}
+              onClick={() => navigate("/alumni-inbox")}
+              style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }}
             />
 
             <div onClick={toggleTheme} style={{ cursor: "pointer", display: "flex", alignItems: "center" }}>
-              {theme === "light" ? <FiMoon size={22} color={colors.headerText} /> : <FiSun size={22} color={colors.headerText} />}
+              {theme === "light" ? <FiMoon size={22} color="#E2E8F0" /> : <FiSun size={22} color="#E2E8F0" />}
             </div>
 
             <LogoutIcon
               onClick={() => setShowLogout(true)}
-              style={{ color: colors.headerText, cursor: "pointer", fontSize: "24px" }}
+              style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }}
             />
           </div>
         </div>

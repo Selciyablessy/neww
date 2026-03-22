@@ -47,45 +47,23 @@ const About = () => {
       {/* ================= HEADER ================= */}
       <div
         style={{
-          background:"#041822",
+          background: "#041822",
           boxShadow: "0 2px 10px rgba(0,0,0,0.08)",
           position: "sticky",
           top: 0,
           zIndex: 1000,
-          padding: "16px 30px"
+          height: "64px",
+          display: "flex",
+          alignItems: "center",
+          padding: "0 40px",
+          boxSizing: "border-box",
+          justifyContent: "space-between",
         }}
       >
-        <div
-          style={{
-            display: "flex",
-            justifyContent: "space-between",
-            alignItems: "center"
-          }}
-        >
-          {/* LOGO */}
-          {/* LOGO */}
-<div
-  onClick={() => navigate("/")}
-  style={{
-    display: "flex",
-    alignItems: "center",
-    cursor: "pointer"
-  }}
->
-  <img
-  src={logo}
-  alt="GradLink Logo"
-  style={{
-    height: "43px",            // same base height as login/signup
-    width: "auto",
-    objectFit: "contain",
-    transform: "scale(1.6)",   // 🔥 makes logo bigger visually
-    transformOrigin: "left center" // keeps alignment clean
-  }}
-/>
-</div>
+          <div onClick={() => navigate("/")} style={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
+            <img src={logo} alt="GradLink Logo" style={{ height: "48px", width: "auto", objectFit: "contain" }} />
+          </div>
 
-          {/* NAVIGATION WITH HOVER EFFECT */}
           <div style={{ display: "flex", gap: "28px" }}>
             {navItems.map((item, index) => (
               <div
@@ -95,23 +73,18 @@ const About = () => {
                 style={{
                   cursor: "pointer",
                   fontWeight: "500",
-                  color: item.name === "About" ? "#1B3A52" : "#d6e0ea",
+                  fontSize: "14px",
+                  color: item.name === "About" ? "#5F9598" : "#E2E8F0",
                   position: "relative",
                   paddingBottom: "5px",
                   transition: "color 0.3s ease"
                 }}
               >
                 {item.name}
-                <span
-                  className="nav-underline"
-                  style={{
-                    width: item.name === "About" ? "100%" : "0%"
-                  }}
-                />
+                <span className="nav-underline" style={{ width: item.name === "About" ? "100%" : "0%" }} />
               </div>
             ))}
           </div>
-        </div>
       </div>
 
       {/* ================= FULL LEFT SIDEBAR ================= */}

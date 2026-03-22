@@ -1,96 +1,48 @@
 import React, { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import logoDark from "../assets/darktheme.png";
 import logoLight from "../assets/gradlink-dark.png";
-import { FiBell, FiMessageCircle } from "react-icons/fi";
+import { FiBell } from "react-icons/fi";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../context/ThemeContext";
+import useFacultyNotifications from "./useFacultyNotifications";
+
 const Notifications = () => {
   const navigate = useNavigate();
   const [showLogout, setShowLogout] = useState(false);
   const { colors } = useTheme();
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  const faculty = JSON.parse(localStorage.getItem("user") || "{}");
+  const { notifications, markSeen, unreadCount, unreadMessages } = useFacultyNotifications(faculty.id);
 
-  /* ========================== 🔔 HEADER COUNTS (LIKE INBOX) ========================== */
-  const [unreadMessages] = useState(7);
-  const [notificationCount, setNotificationCount] = useState(5);
-const container = {
-  maxWidth: "1250px",
-  margin: "0 auto",
-  padding: "0 24px",
-};
-  /* ========================== 📂 FILTER STATE ========================== */
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
   const [category, setCategory] = useState("all");
   const [selectedNotification, setSelectedNotification] = useState(null);
 
-  /* ========================== 🏫 UNIVERSITY NOTIFICATIONS DATA ========================== */
-  const [notifications, setNotifications] = useState([
-    {
-      id: 1,
-      title: "New Mentorship Request",
-      message:
-        "Priya Sharma (Alumni - CSE 2022) has requested mentorship guidance.",
-      type: "mentorship",
-      time: "2 min ago",
-      unread: true,
-    },
-    {
-      id: 2,
-      title: "Student Academic Update",
-      message:
-        "Arun Kumar (Batch 2022) has updated his academic records and project details.",
-      type: "student",
-      time: "1 hour ago",
-      unread: true,
-    },
-    {
-      id: 3,
-      title: "Alumni Event Registration",
-      message:
-        "Karthik R registered for Alumni Meet 2026 - Department of IT.",
-      type: "alumni",
-      time: "Yesterday",
-      unread: false,
-    },
-    {
-      id: 4,
-      title: "System Announcement",
-      message:
-        "University portal maintenance scheduled this weekend for alumni database optimization.",
-      type: "system",
-      time: "2 days ago",
-      unread: false,
-    },
-  ]);
-
-  /* ========================== 🔍 FILTERED NOTIFICATIONS ========================== */
   const filteredNotifications = useMemo(() => {
     if (category === "all") return notifications;
     return notifications.filter((n) => n.type === category);
   }, [category, notifications]);
 
-  /* ========================== 📖 OPEN NOTIFICATION (MARK AS READ) ========================== */
   const openNotification = (notif) => {
     setSelectedNotification(notif);
-
-    const updated = notifications.map((n) =>
-      n.id === notif.id ? { ...n, unread: false } : n
-    );
-    setNotifications(updated);
-    setNotificationCount(updated.filter((n) => n.unread).length);
+    if (notif.unread) markSeen(notif.id);
   };
 
-  /* ========================== 🔢 FORMAT BADGE ========================== */
-  const formatUnread = (count) => {
-    if (count > 4) return "4+";
-    return count;
+  const formatUnread = (count) => (count > 4 ? "4+" : count);
+
+  const timeLabel = (iso) => {
+    if (!iso) return "";
+    const diff = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1) return "Just now";
+    if (mins < 60) return `${mins} min ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs} hour${hrs > 1 ? "s" : ""} ago`;
+    return `${Math.floor(hrs / 24)} day${Math.floor(hrs / 24) > 1 ? "s" : ""} ago`;
   };
-  const handleLogout = () => {
-  navigate("/login");
-};
+
+  const handleLogout = () => { navigate("/login"); };
 
   return (
     <div
@@ -335,7 +287,7 @@ fontFamily: "Segoe UI, sans-serif",      }}
       >
         <FiBell size={22} color="#E2E8F0" />
 
-        {notificationCount > 0 && (
+        {unreadCount > 0 && (
           <span
             style={{
               position: "absolute",
@@ -354,7 +306,7 @@ fontFamily: "Segoe UI, sans-serif",      }}
               boxShadow: "0 0 0 2px #041822",
             }}
           >
-            {formatUnread(notificationCount)}
+            {formatUnread(unreadCount)}
           </span>
         )}
       </div>
@@ -396,7 +348,7 @@ fontFamily: "Segoe UI, sans-serif",      }}
 
           {/* FILTER BUTTONS */}
           <div style={{ padding: "12px", display: "flex", gap: "8px", flexWrap: "wrap" }}>
-            {["all", "student", "alumni", "mentorship", "system"].map((cat) => (
+            {["all", "alumni", "message", "mentorship", "student", "system"].map((cat) => (
               <button
                 key={cat}
                 onClick={() => setCategory(cat)}
@@ -435,9 +387,8 @@ fontFamily: "Segoe UI, sans-serif",      }}
                 <div style={{ fontWeight: 600, fontSize: "14px", color: colors.textPrimary }}>
                   {notif.title}
                 </div>
-
                 <div style={{ fontSize: "12px", color: colors.textSecondary, marginTop: "4px" }}>
-                  {notif.time}
+                  {timeLabel(notif.time)}
                 </div>
 
                 {notif.unread && (
@@ -493,7 +444,7 @@ fontFamily: "Segoe UI, sans-serif",      }}
               </h2>
 
               <p style={{ color: colors.textSecondary, marginBottom: "20px" }}>
-                {selectedNotification.time} • University Alert
+                {timeLabel(selectedNotification.time)} · Notification
               </p>
 
               <div

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import StudentHeader from "./StudentHeader";
-import StudentSidebar from "./StudentSidebar";
+import { addNotification } from "./useNotifications";
 
 const StudentInternships = () => {
   const navigate = useNavigate();
@@ -68,14 +68,19 @@ const StudentInternships = () => {
     },
   ]);
 
+  const student = JSON.parse(localStorage.getItem("user") || "{}");
+
   const handleApply = (id) => {
-    const updated = internships.map((job) =>
-      job.id === id
-        ? { ...job, applied: true, status: "APPLIED" }
-        : job
+    const job = internships.find((j) => j.id === id);
+    const updated = internships.map((j) =>
+      j.id === id ? { ...j, applied: true, status: "APPLIED" } : j
     );
     setInternships(updated);
-    alert("Internship Application Submitted!");
+    addNotification(student.id, {
+      title: "Internship Application Submitted",
+      message: `Your application for "${job?.role}" at ${job?.company} has been submitted successfully. Deadline: ${job?.deadline}.`,
+      type: "internship",
+    });
   };
 
   const getStatusColor = (status) => {
@@ -104,11 +109,7 @@ const StudentInternships = () => {
       }}
     >
       <StudentHeader notificationCount={4} />
-
-      <div style={{ display: "flex", flex: 1 }}>
-        <StudentSidebar />
-
-        <main style={{ flex: 1, padding: "40px" }}>
+      <main style={{ flex: 1, padding: "40px" }}>
           {/* HERO SECTION */}
           <div
             style={{
@@ -306,7 +307,6 @@ const StudentInternships = () => {
           ))}
         </div>
       </main>
-      </div>
     </div>
   );
 };
