@@ -36,6 +36,18 @@ public class AlumniService {
 
     public List<Alumni> getAll() { return alumniRepository.findAll(); }
 
+    public List<Alumni> searchApproved(String query, String batch, String department) {
+        return alumniRepository.searchApproved(
+            (query == null || query.isBlank()) ? null : query,
+            (batch == null || batch.isBlank()) ? null : batch,
+            (department == null || department.isBlank()) ? null : department
+        );
+    }
+
+    public Alumni getById(Long id) {
+        return alumniRepository.findById(id).orElseThrow(() -> new RuntimeException("Not found"));
+    }
+
     public List<Alumni> getByStatus(String status) { return alumniRepository.findByStatus(status); }
 
     public Alumni update(Long id, Alumni updated) {
@@ -48,6 +60,9 @@ public class AlumniService {
         alumni.setJobTitle(updated.getJobTitle());
         alumni.setAbout(updated.getAbout());
         alumni.setLinkedin(updated.getLinkedin());
+        alumni.setSkills(updated.getSkills());
+        if (updated.getEmail() != null && !updated.getEmail().isBlank())
+            alumni.setEmail(updated.getEmail());
         return alumniRepository.save(alumni);
     }
 

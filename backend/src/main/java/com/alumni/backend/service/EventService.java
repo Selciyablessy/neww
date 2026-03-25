@@ -1,6 +1,7 @@
 package com.alumni.backend.service;
 
 import com.alumni.backend.model.Event;
+import com.alumni.backend.repository.AlumniRepository;
 import com.alumni.backend.repository.EventRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,9 +17,19 @@ public class EventService {
     @Autowired
     private EventRepository eventRepository;
 
+    @Autowired
+    private AlumniRepository alumniRepository;
+
+    @Autowired
+    private NotificationService notificationService;
+
     public Event create(Event event) {
         event.setStatus(resolveStatus(event.getDate(), event.getTime()));
-        return eventRepository.save(event);
+        Event saved = eventRepository.save(event);
+        String msg = "New event: \"" + saved.getTitle() + "\" on " + saved.getDate() + " at " + saved.getLocation() + ".";
+        alumniRepository.findByStatus("Approved")
+            .forEach(a -> notificationService.create(a.getId(), "EVENT_CREATED", msg));
+        return saved;
     }
 
     public List<Event> getAll() {

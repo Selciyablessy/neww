@@ -11,61 +11,49 @@ import "./CareerTimeline.css";
 const CareerTimeline = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const alumniId = loggedInUser.id;
   const [showLogout, setShowLogout] = useState(false);
 
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
-  /* ---------- PROFILE STATIC DATA ---------- */
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
   const profile = {
-    name: "Arjun Kumar",
-    degree: "B.Tech Computer Science",
-    graduationYear: "2022",
-    location: "Bangalore, India",
+    name: loggedInUser.name || "Alumni",
+    degree: loggedInUser.department ? `B.Tech ${loggedInUser.department}` : "Alumni",
+    graduationYear: loggedInUser.batch || "",
   };
 
   /* ---------- TIMELINE STATE ---------- */
-  const [timeline, setTimeline] = useState([
-    {
-      id: 1,
-      title: "Graduated B.Tech CSE",
-      organization: "ABC Engineering College",
-      start: "2018",
-      end: "2022",
-      description: "Completed degree with distinction.",
-    },
-    {
-      id: 2,
-      title: "Intern – Frontend Developer",
-      organization: "TCS",
-      start: "Jan 2022",
-      end: "Jun 2022",
-      description: "Worked on React dashboard project.",
-    },
-    {
-      id: 3,
-      title: "Software Engineer",
-      organization: "Google",
-      start: "Aug 2022",
-      end: "Present",
-      description: "Building scalable web applications.",
-    },
-  ]);
+  const [timeline, setTimeline] = useState([]);
+
+  useEffect(() => {
+    if (!alumniId) return;
+    fetch(`http://localhost:8080/api/career/alumni/${alumniId}`)
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => {
+        if (!Array.isArray(data)) return;
+        // deduplicate by id in case of StrictMode double-fetch
+        const unique = data.filter((item, idx, arr) => arr.findIndex((x) => x.id === item.id) === idx);
+        setTimeline(unique);
+      })
+      .catch(() => {});
+  }, []);
 
   /* ---------- GET CURRENT JOB FROM TIMELINE ---------- */
   const currentJob =
-    timeline.find((item) => item.end === "Present") ||
+    timeline.find((item) => item.endDate === "Present") ||
     timeline[timeline.length - 1];
 
   /* ---------- FORM STATE ---------- */
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const [formData, setFormData] = useState({
     title: "",
     organization: "",
-    start: "",
-    end: "",
+    startDate: "",
+    endDate: "",
     description: "",
   });
 
@@ -75,45 +63,51 @@ const CareerTimeline = () => {
   };
 
   /* ---------- ADD OR UPDATE ENTRY ---------- */
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
+    setSubmitting(true);
+    const payload = { ...formData, alumniId };
 
-    if (editingId) {
-      // Update existing entry
-      setTimeline(
-        timeline.map((item) =>
-          item.id === editingId ? { ...formData, id: editingId } : item
-        )
-      );
-    } else {
-      // Add new entry
-      const newEntry = { ...formData, id: Date.now() };
-      setTimeline([...timeline, newEntry]);
+    try {
+      if (editingId) {
+        const res = await fetch(`http://localhost:8080/api/career/${editingId}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const updated = await res.json();
+        setTimeline((prev) => prev.map((item) => (item.id === editingId ? updated : item)));
+      } else {
+        const res = await fetch(`http://localhost:8080/api/career`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const created = await res.json();
+        setTimeline((prev) => [...prev, created]);
+      }
+    } catch (err) {
+      console.error("Career submit error:", err);
     }
 
-    // Reset form
-    setFormData({
-      title: "",
-      organization: "",
-      start: "",
-      end: "",
-      description: "",
-    });
-
+    setFormData({ title: "", organization: "", startDate: "", endDate: "", description: "" });
     setEditingId(null);
     setShowForm(false);
+    setSubmitting(false);
   };
 
   /* ---------- EDIT ENTRY ---------- */
   const handleEdit = (item) => {
-    setFormData(item);
+    setFormData({ title: item.title, organization: item.organization, startDate: item.startDate, endDate: item.endDate, description: item.description });
     setEditingId(item.id);
     setShowForm(true);
   };
 
   /* ---------- DELETE ENTRY ---------- */
-  const handleDelete = (id) => {
-    setTimeline(timeline.filter((item) => item.id !== id));
+  const handleDelete = async (id) => {
+    await fetch(`http://localhost:8080/api/career/${id}`, { method: "DELETE" });
+    setTimeline((prev) => prev.filter((item) => item.id !== id));
   };
 
   const headerStyles = {
@@ -263,7 +257,7 @@ const CareerTimeline = () => {
                 </button>
 
                 <button
-                  onClick={() => navigate("/login")}
+                  onClick={() => { localStorage.clear(); navigate("/login"); }}
                   style={{
                     flex: 1,
                     padding: "10px",
@@ -342,17 +336,7 @@ const CareerTimeline = () => {
       <div className="profile-card">
         <h2>{profile.name}</h2>
 
-        <p>
-          {profile.degree} • {profile.graduationYear}
-        </p>
-
-        {currentJob && (
-          <p>
-            {currentJob.title} at <strong>{currentJob.organization}</strong>
-          </p>
-        )}
-
-        <p>{profile.location}</p>
+        <p>{profile.degree} • {profile.graduationYear}</p>
       </div>
 
       {/* ---------- ADD BUTTON ---------- */}
@@ -380,17 +364,17 @@ const CareerTimeline = () => {
           />
 
           <input
-            name="start"
+            name="startDate"
             placeholder="Start Date"
-            value={formData.start}
+            value={formData.startDate}
             onChange={handleChange}
             required
           />
 
           <input
-            name="end"
+            name="endDate"
             placeholder="End Date or Present"
-            value={formData.end}
+            value={formData.endDate}
             onChange={handleChange}
             required
           />
@@ -403,33 +387,33 @@ const CareerTimeline = () => {
             required
           />
 
-          <button type="submit" className="save-btn">
-            {editingId ? "Update Entry" : "Save Entry"}
+          <button type="submit" className="save-btn" disabled={submitting}>
+            {submitting ? "Saving..." : (editingId ? "Update Entry" : "Save Entry")}
           </button>
         </form>
       )}
 
       {/* ---------- TIMELINE ---------- */}
       <div className="timeline">
-        {timeline.map((item) => (
-          <div key={item.id} className="timeline-item">
-            <div className="timeline-dot" />
-
-            <div className="timeline-content">
-              <h3>{item.title}</h3>
-              <p className="org">{item.organization}</p>
-              <p className="date">
-                {item.start} – {item.end}
-              </p>
-              <p className="desc">{item.description}</p>
-
-              <div className="timeline-actions">
-                <button onClick={() => handleEdit(item)}>Edit</button>
-                <button onClick={() => handleDelete(item.id)}>Delete</button>
+        {timeline.length === 0 ? (
+          <p style={{ color: "#6b7280", fontSize: "14px", padding: "10px 0" }}>No career entries yet. Click "Add Career Entry" to get started.</p>
+        ) : (
+          timeline.map((item) => (
+            <div key={item.id} className="timeline-item">
+              <div className="timeline-dot" />
+              <div className="timeline-content">
+                <h3>{item.title}</h3>
+                <p className="org">{item.organization}</p>
+                <p className="date">{item.startDate} – {item.endDate}</p>
+                <p className="desc">{item.description}</p>
+                <div className="timeline-actions">
+                  <button onClick={() => handleEdit(item)}>Edit</button>
+                  <button onClick={() => handleDelete(item.id)}>Delete</button>
+                </div>
               </div>
             </div>
-          </div>
-        ))}
+          ))
+        )}
       </div>
       </div>
     </>

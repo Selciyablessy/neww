@@ -40,8 +40,8 @@ const Inbox = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
     fetch("http://localhost:8080/api/chat/faculty-users")
-      .then((r) => r.json())
-      .then(setUsers)
+      .then((r) => r.ok ? r.json() : [])
+      .then(d => setUsers(Array.isArray(d) ? d : []))
       .catch(console.error);
   }, []);
 
@@ -58,8 +58,8 @@ const Inbox = () => {
 
   const fetchMessages = () => {
     fetch(`http://localhost:8080/api/chat/faculty-conversation?facultyId=${faculty.id}&userId=${selectedUser.id}&userRole=${selectedUser.role}`)
-      .then((r) => r.json())
-      .then(setMessages)
+      .then((r) => r.ok ? r.json() : [])
+      .then(d => setMessages(Array.isArray(d) ? d : []))
       .catch(console.error);
   };
 

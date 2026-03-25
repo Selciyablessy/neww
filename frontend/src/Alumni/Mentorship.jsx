@@ -125,59 +125,60 @@ import "./Mentorship.css";
 const Mentorship = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const alumniId = loggedInUser.id;
   const [showLogout, setShowLogout] = useState(false);
+  const [requests, setRequests] = useState([]);
+  const [notifCount, setNotifCount] = useState(0);
+  const [sessions, setSessions] = useState([]);
+  const [chatCounts, setChatCounts] = useState({}); // requestId -> message count
+  const [scheduleModal, setScheduleModal] = useState(null); // request object
+  const [scheduleForm, setScheduleForm] = useState({ scheduledAt: "", agenda: "", meetLink: "" });
+  const [scheduling, setScheduling] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    if (!alumniId) return;
+    fetch(`http://localhost:8080/api/notifications/${alumniId}/count`)
+      .then((r) => r.ok ? r.json() : { count: 0 })
+      .then((d) => setNotifCount(d.count || 0))
+      .catch(() => {});
+    fetch(`http://localhost:8080/api/mentorship/alumni/${alumniId}`)
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => {
+        const list = Array.isArray(data) ? data : [];
+        setRequests(list);
+        // Fetch chat counts for each accepted request
+        const accepted = list.filter(r => r.status === "Accepted");
+        accepted.forEach(req => {
+          fetch(`http://localhost:8080/api/chat/alumni-conversation?alumniId=${alumniId}&userId=${req.studentId}&userRole=Student`)
+            .then(r => r.ok ? r.json() : [])
+            .then(msgs => setChatCounts(prev => ({ ...prev, [req.id]: Array.isArray(msgs) ? msgs.length : 0 })))
+            .catch(() => {});
+        });
+      })
+      .catch(() => {});
+    fetch(`http://localhost:8080/api/mentorship-sessions/alumni/${alumniId}`)
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => setSessions(Array.isArray(data) ? data : []))
+      .catch(() => {});
   }, []);
 
-  /* ---------- DUMMY INCOMING STUDENT REQUESTS ---------- */
-  const [requests, setRequests] = useState([
-    {
-      id: 1,
-      studentName: "Riya Patel",
-      topic: "Frontend Career Guidance",
-      message: "I need help preparing for React interviews.",
-      status: "Pending",
-    },
-    {
-      id: 2,
-      studentName: "Karthik S",
-      topic: "Data Science Roadmap",
-      message: "Please guide me on projects and internships.",
-      status: "Pending",
-    },
-  ]);
+  const pending = requests.filter((r) => r.status === "PendingAlumni");
+  const accepted = requests.filter((r) => r.status === "Accepted");
+  const completed = requests.filter((r) => r.status === "Completed");
 
-  /* ---------- ACTIVE SESSIONS ---------- */
-  const [activeSessions, setActiveSessions] = useState([]);
-
-  /* ---------- ACCEPT REQUEST ---------- */
-  const handleAccept = (req) => {
-    // Remove from pending list
-    setRequests(requests.filter((r) => r.id !== req.id));
-
-    // Add to active sessions
-    setActiveSessions([
-      ...activeSessions,
-      {
-        id: req.id,
-        studentName: req.studentName,
-        topic: req.topic,
-        date: "15 Mar 2026",
-        meetingLink: "#",
-      },
-    ]);
-  };
-
-  /* ---------- REJECT REQUEST ---------- */
-  const handleReject = (req) => {
-    setRequests(requests.filter((r) => r.id !== req.id));
-  };
-
-  /* ---------- MARK SESSION COMPLETE ---------- */
-  const completeSession = (sessionId) => {
-    setActiveSessions(activeSessions.filter((s) => s.id !== sessionId));
+  const updateStatus = async (id, status) => {
+    try {
+      const res = await fetch(`http://localhost:8080/api/mentorship/${id}/${status.toLowerCase()}`, {
+        method: "PATCH",
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const updated = await res.json();
+      setRequests((prev) => prev.map((r) => (r.id === id ? updated : r)));
+    } catch (err) {
+      alert("Action failed: " + (err.message || "Unknown error"));
+    }
   };
 
   const headerStyles = {
@@ -229,6 +230,7 @@ const Mentorship = () => {
     { label: "Profile", path: "/alumni-profile" },
     { label: "Career", path: "/alumni-career" },
     { label: "Mentorship", path: "/alumni-mentorship" },
+    { label: "Sessions", path: "/alumni/mentoring-session" },
     { label: "Posts", path: "/alumni-post" },
     { label: "Directory", path: "/directory" },
   ];
@@ -327,7 +329,7 @@ const Mentorship = () => {
                 </button>
 
                 <button
-                  onClick={() => navigate("/login")}
+                  onClick={() => { localStorage.clear(); navigate("/login"); }}
                   style={{
                     flex: 1,
                     padding: "10px",
@@ -382,12 +384,13 @@ const Mentorship = () => {
 
           <div style={headerStyles.rightMenu}>
             <div style={headerStyles.iconWrapper}>
-              <Badge badgeContent={3} color="error">
-                <NotificationsNoneIcon style={{ color: "#E2E8F0", fontSize: "24px" }} />
+              <Badge badgeContent={notifCount || 0} color="error">
+                <NotificationsNoneIcon style={{ color: "#E2E8F0", fontSize: "24px" }} onClick={() => { if (notifCount > 0) { fetch(`http://localhost:8080/api/notifications/${alumniId}/read-all`, { method: "PATCH" }).then(() => setNotifCount(0)).catch(() => {}); } }} />
               </Badge>
             </div>
 
             <ChatBubbleOutlineIcon
+              onClick={() => navigate("/alumni-inbox")}
               style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }}
             />
 
@@ -402,34 +405,22 @@ const Mentorship = () => {
       <div className="mentorship-container">
       <h1 className="mentorship-title">Mentorship Management</h1>
 
-      {/* ---------- INCOMING REQUESTS ---------- */}
+      {/* ---------- PENDING REQUESTS ---------- */}
       <h2 className="section-title">Student Requests</h2>
-
       <div className="list">
-        {requests.length === 0 && <p>No pending requests.</p>}
-
-        {requests.map((req) => (
+        {pending.length === 0 && <p>No pending requests.</p>}
+        {pending.map((req) => (
           <div key={req.id} className="list-item">
             <div>
-              <strong>{req.studentName}</strong>
+              <strong style={{ fontSize: "16px", color: "#041822" }}>{req.studentName}</strong>
               <p className="request-topic">{req.topic}</p>
               <p className="request-message">{req.message}</p>
+              {req.skillsNeeded && <p style={{ fontSize: "12px", color: "#5F9598", margin: "4px 0 0" }}>Skills needed: {req.skillsNeeded}</p>}
+              {req.studentDepartment && <p style={{ fontSize: "12px", color: "#6B7280", margin: "2px 0 0" }}>Dept: {req.studentDepartment}</p>}
             </div>
-
             <div className="action-buttons">
-              <button
-                className="success-btn"
-                onClick={() => handleAccept(req)}
-              >
-                Accept
-              </button>
-
-              <button
-                className="secondary-btn"
-                onClick={() => handleReject(req)}
-              >
-                Reject
-              </button>
+              <button className="success-btn" onClick={() => updateStatus(req.id, "accept")}>✓ Accept</button>
+              <button className="secondary-btn" onClick={() => updateStatus(req.id, "reject")}>✕ Decline</button>
             </div>
           </div>
         ))}
@@ -437,38 +428,181 @@ const Mentorship = () => {
 
       {/* ---------- ACTIVE SESSIONS ---------- */}
       <h2 className="section-title">Active Mentorship Sessions</h2>
-
+      <div style={{ marginBottom: "12px" }}>
+        <button onClick={() => navigate("/alumni/mentoring-session")}
+          style={{ padding: "8px 18px", background: "#8B5CF6", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: 600, fontSize: "13px" }}>
+          🎓 Manage All Sessions →
+        </button>
+      </div>
       <div className="list">
-        {activeSessions.length === 0 && <p>No active sessions.</p>}
+        {accepted.length === 0 && <p>No active sessions.</p>}
+        {accepted.map((req) => {
+          const reqSessions = sessions.filter(s => s.mentorshipRequestId === req.id);
+          return (
+            <div key={req.id} className="list-item" style={{ flexDirection: "column", alignItems: "stretch", gap: "12px" }}>
+              {/* Student info row */}
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div>
+                  <strong style={{ fontSize: "16px", color: "#041822" }}>{req.studentName}</strong>
+                  <p className="request-topic">{req.topic}</p>
+                  <p className="request-message">{req.message}</p>
+                  {req.skillsNeeded && <p style={{ fontSize: "12px", color: "#5F9598", margin: "4px 0 0" }}>Skills: {req.skillsNeeded}</p>}
+                </div>
+                <div className="action-buttons">
+                  <button className="primary-btn"
+                    onClick={() => navigate(`/alumni-inbox?connectWith=${req.studentId}&role=Student`)}>
+                    💬 Chat with Student
+                  </button>
+                  {(chatCounts[req.id] || 0) > 0 ? (
+                    <button className="primary-btn"
+                      style={{ background: "#8B5CF6" }}
+                      onClick={() => { setScheduleModal(req); setScheduleForm({ scheduledAt: "", agenda: "", meetLink: "" }); }}>
+                      📅 Schedule Meeting
+                    </button>
+                  ) : (
+                    <div style={{ fontSize: "12px", color: "#F59E0B", fontWeight: 500, padding: "6px 10px", background: "#FEF3C7", borderRadius: "8px", border: "1px solid #FCD34D" }}>
+                      💬 Chat first to unlock scheduling
+                    </div>
+                  )}
+                  <button className="secondary-btn" onClick={() => updateStatus(req.id, "complete")}>
+                    ✓ Mark Complete
+                  </button>
+                </div>
+              </div>
 
-        {activeSessions.map((session) => (
-          <div key={session.id} className="list-item">
-            <div>
-              <strong>{session.studentName}</strong>
-              <p className="request-topic">{session.topic}</p>
-              <p className="session-date">Date: {session.date}</p>
+              {/* Scheduled sessions */}
+              {reqSessions.length > 0 && (
+                <div style={{ borderTop: "1px solid #E5E7EB", paddingTop: "12px" }}>
+                  <p style={{ fontSize: "13px", fontWeight: 600, color: "#374151", margin: "0 0 8px" }}>📅 Scheduled Sessions</p>
+                  <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {reqSessions.map(s => (
+                      <div key={s.id} style={{ background: "#F5F3FF", border: "1px solid #DDD6FE", borderRadius: "8px", padding: "12px 16px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                        <div>
+                          <p style={{ margin: 0, fontWeight: 600, fontSize: "14px", color: "#5B21B6" }}>
+                            {new Date(s.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+                          </p>
+                          {s.agenda && <p style={{ margin: "3px 0 0", fontSize: "13px", color: "#6B7280" }}>{s.agenda}</p>}
+                          {s.meetLink && (
+                            <a href={s.meetLink} target="_blank" rel="noreferrer"
+                              style={{ fontSize: "13px", color: "#1D546D", fontWeight: 600, textDecoration: "none", display: "inline-block", marginTop: "4px" }}>
+                              🔗 Join Meeting →
+                            </a>
+                          )}
+                        </div>
+                        <span style={{
+                          fontSize: "12px", fontWeight: 600, padding: "4px 12px", borderRadius: "20px",
+                          background: s.status === "Scheduled" ? "#EDE9FE" : s.status === "Completed" ? "#DCFCE7" : "#FEE2E2",
+                          color: s.status === "Scheduled" ? "#7C3AED" : s.status === "Completed" ? "#16a34a" : "#DC2626",
+                        }}>{s.status}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {reqSessions.length === 0 && (
+                <p style={{ fontSize: "13px", color: "#9CA3AF", margin: 0, fontStyle: "italic" }}>No sessions scheduled yet — waiting for student to schedule.</p>
+              )}
             </div>
+          );
+        })}
+      </div>
 
-            <div className="action-buttons">
-             <button
-  className="primary-btn"
-  onClick={() => navigate("/alumni/mentoring-session")}
->
-  Join
-</button>
+      {/* ---------- COMPLETED ---------- */}
+      <h2 className="section-title">Completed Sessions</h2>
+      <div className="list">
+        {completed.length === 0 && <p>No completed sessions yet.</p>}
+        {completed.map((req) => {
+          const reqSessions = sessions.filter(s => s.mentorshipRequestId === req.id);
+          return (
+            <div key={req.id} className="list-item" style={{ flexDirection: "column", alignItems: "stretch", gap: "10px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <div>
+                  <strong style={{ fontSize: "16px", color: "#041822" }}>{req.studentName}</strong>
+                  <p className="request-topic">{req.topic}</p>
+                </div>
+                <span style={{ fontSize: "12px", fontWeight: 600, color: "#16a34a", background: "#dcfce7", padding: "5px 14px", borderRadius: "20px", whiteSpace: "nowrap" }}>✓ Completed</span>
+              </div>
+              {reqSessions.length > 0 && (
+                <div style={{ borderTop: "1px solid #E5E7EB", paddingTop: "10px", display: "flex", flexDirection: "column", gap: "6px" }}>
+                  {reqSessions.map(s => (
+                    <div key={s.id} style={{ fontSize: "13px", color: "#6B7280" }}>
+                      📅 {new Date(s.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}
+                      {s.agenda && ` — ${s.agenda}`}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      </div>
 
-
-              <button
-                className="secondary-btn"
-                onClick={() => completeSession(session.id)}
-              >
-                Complete
+      {/* SCHEDULE MEETING MODAL */}
+      {scheduleModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
+          <div style={{ background: "#fff", padding: "28px", borderRadius: "14px", width: "420px", boxShadow: "0 14px 35px rgba(0,0,0,0.15)" }}>
+            <h3 style={{ margin: "0 0 6px", color: "#041822" }}>📅 Schedule Meeting</h3>
+            <p style={{ fontSize: "13px", color: "#6B7280", marginBottom: "18px" }}>
+              Student: <strong>{scheduleModal.studentName}</strong> · Topic: <strong>{scheduleModal.topic}</strong>
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <div>
+                <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Date & Time <span style={{ color: "#ef4444" }}>*</span></label>
+                <input type="datetime-local" value={scheduleForm.scheduledAt}
+                  onChange={e => setScheduleForm(p => ({ ...p, scheduledAt: e.target.value }))}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+              </div>
+              <div>
+                <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Agenda</label>
+                <input type="text" value={scheduleForm.agenda} placeholder="e.g. Resume review, career roadmap"
+                  onChange={e => setScheduleForm(p => ({ ...p, agenda: e.target.value }))}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+              </div>
+              <div>
+                <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Meet Link</label>
+                <input type="text" value={scheduleForm.meetLink} placeholder="https://meet.google.com/..."
+                  onChange={e => setScheduleForm(p => ({ ...p, meetLink: e.target.value }))}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: "10px", marginTop: "22px" }}>
+              <button disabled={!scheduleForm.scheduledAt || scheduling}
+                onClick={async () => {
+                  if (!scheduleForm.scheduledAt) return;
+                  setScheduling(true);
+                  try {
+                    await fetch("http://localhost:8080/api/mentorship-sessions", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        mentorshipRequestId: scheduleModal.id,
+                        alumniId,
+                        studentId: scheduleModal.studentId,
+                        topic: scheduleModal.topic,
+                        agenda: scheduleForm.agenda,
+                        meetLink: scheduleForm.meetLink,
+                        scheduledAt: scheduleForm.scheduledAt,
+                        status: "Scheduled",
+                      }),
+                    });
+                    setSessions(prev => [...prev, { mentorshipRequestId: scheduleModal.id, ...scheduleForm, status: "Scheduled" }]);
+                    setScheduleModal(null);
+                  } catch (e) { alert("Failed to schedule."); }
+                  setScheduling(false);
+                }}
+                style={{ flex: 1, padding: "10px", background: !scheduleForm.scheduledAt || scheduling ? "#9CA3AF" : "#8B5CF6", color: "#fff", border: "none", borderRadius: "8px", cursor: !scheduleForm.scheduledAt || scheduling ? "not-allowed" : "pointer", fontWeight: 600 }}>
+                {scheduling ? "Scheduling..." : "Confirm"}
+              </button>
+              <button onClick={() => setScheduleModal(null)}
+                style={{ flex: 1, padding: "10px", background: "#E5E7EB", border: "none", borderRadius: "8px", cursor: "pointer" }}>
+                Cancel
               </button>
             </div>
           </div>
-        ))}
-      </div>
-      </div>
+        </div>
+      )}
     </>
   );
 };

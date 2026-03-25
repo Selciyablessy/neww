@@ -38,8 +38,8 @@ const AdminInbox = () => {
 
   useEffect(() => {
     fetch("http://localhost:8080/api/chat/users")
-      .then((r) => r.json())
-      .then(setUsers)
+      .then((r) => r.ok ? r.json() : [])
+      .then(d => setUsers(Array.isArray(d) ? d : []))
       .catch(console.error);
   }, []);
 
@@ -56,8 +56,8 @@ const AdminInbox = () => {
 
   const fetchMessages = () => {
     fetch(`http://localhost:8080/api/chat/conversation?adminId=${admin.id}&userId=${selectedUser.id}&userRole=${selectedUser.role}`)
-      .then((r) => r.json())
-      .then(setMessages)
+      .then((r) => r.ok ? r.json() : [])
+      .then(d => setMessages(Array.isArray(d) ? d : []))
       .catch(console.error);
   };
 

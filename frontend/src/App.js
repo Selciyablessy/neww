@@ -30,12 +30,15 @@ import CareerAchiever from "./Alumni/CareerAchiever";
 import Session from "./Alumni/Session";
 import MentorshipHistory from "./Alumni/MentorshipHistory";
 import PublicAlumniProfile from "./Alumni/PublicAlumniProfile";
+import AlumniInternships from "./Alumni/AlumniInternships";
+import AlumniWorkshop from "./Alumni/AlumniWorkshop";
 
 // ================= FACULTY =================
 import FacultyDashboard from "./Faculty/FacultyDashboard";
 import ManageStudents from "./Faculty/ManageStudents";
 import AlumniInteraction from "./Faculty/AlumniInteraction";
 import ManageEvents from "./Faculty/ManageEvents";
+import FacultyWorkshop from "./Faculty/FacultyWorkshop";
 import MentorshipPanel from "./Faculty/MentorshipPanel";
 import FacultyProfile from "./Faculty/FacultyProfile";
 import Inbox from "./Faculty/Inbox";
@@ -138,6 +141,8 @@ function App() {
         <Route path="/directory" element={<AlumniDirectory />} />
         <Route path="/alumni/:id" element={<PublicAlumniProfile />} />
         <Route path="/alumni-inbox" element={<AlumniInbox />} />
+        <Route path="/alumni-internships" element={<AlumniInternships />} />
+        <Route path="/alumni-workshops" element={<AlumniWorkshop />} />
 
         {/* ================= FACULTY ROUTES ================= */}
         <Route path="/faculty-dashboard" element={<FacultyDashboard />} />
@@ -145,6 +150,7 @@ function App() {
         <Route path="/student/:id" element={<StudentView />} />
         <Route path="/alumni-interaction" element={<AlumniInteraction />} />
         <Route path="/manage-events" element={<ManageEvents />} />
+        <Route path="/faculty-workshops" element={<FacultyWorkshop />} />
         <Route path="/mentorship" element={<MentorshipPanel />} />
         <Route path="/faculty-profile" element={<FacultyProfile />} />
         <Route path="/inbox" element={<Inbox />} />

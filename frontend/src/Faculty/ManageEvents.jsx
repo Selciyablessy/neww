@@ -56,8 +56,8 @@ const ManageEvents = () => {
   useEffect(() => {
     setLoading(true);
     fetch(BASE)
-      .then((r) => r.json())
-      .then((data) => setEvents(data))
+      .then((r) => r.ok ? r.json() : [])
+      .then((data) => setEvents(Array.isArray(data) ? data : []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -167,8 +167,8 @@ const ManageEvents = () => {
     setInboxTab("users");
     if (inboxUsers.length === 0) {
       fetch("http://localhost:8080/api/chat/faculty-users")
-        .then((r) => r.json())
-        .then(setInboxUsers)
+        .then((r) => r.ok ? r.json() : [])
+        .then(d => setInboxUsers(Array.isArray(d) ? d : []))
         .catch(() => {});
     }
   };

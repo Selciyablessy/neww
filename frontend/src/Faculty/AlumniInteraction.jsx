@@ -55,9 +55,9 @@ const AlumniInteraction = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
     fetch("http://localhost:8080/api/alumni/status/Approved")
-      .then(r => r.json()).then(setAlumni).catch(console.error);
+      .then(r => r.ok ? r.json() : []).then(d => setAlumni(Array.isArray(d) ? d : [])).catch(console.error);
     fetch("http://localhost:8080/api/connect/all")
-      .then(r => r.json()).then(d => setAllConnects(Array.isArray(d) ? d : [])).catch(() => {});
+      .then(r => r.ok ? r.json() : []).then(d => setAllConnects(Array.isArray(d) ? d : [])).catch(() => {});
   }, []);
 
   /* ── poll connect status per alumni ── */
@@ -66,7 +66,7 @@ const AlumniInteraction = () => {
     const poll = () => {
       alumni.forEach(a => {
         fetch(`http://localhost:8080/api/connect/status?facultyId=${faculty.id}&alumniId=${a.id}`)
-          .then(r => r.json())
+          .then(r => r.ok ? r.json() : null)
           .then(d => { if (d?.id) setConnectStatus(p => ({ ...p, [a.id]: d })); })
           .catch(() => {});
       });
@@ -88,7 +88,7 @@ const AlumniInteraction = () => {
 
   const fetchMessages = () =>
     fetch(`http://localhost:8080/api/chat/faculty-conversation?facultyId=${faculty.id}&userId=${selectedAlumni.id}&userRole=Alumni`)
-      .then(r => r.json()).then(setMessages).catch(console.error);
+      .then(r => r.ok ? r.json() : []).then(d => setMessages(Array.isArray(d) ? d : [])).catch(console.error);
 
   const handleConnect = (a) => {
     const s = connectStatus[a.id]?.status;

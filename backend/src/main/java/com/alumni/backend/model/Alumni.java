@@ -39,4 +39,6 @@ public class Alumni {
     private String rejectionReason;
 
     private String theme = "dark";
+
+    private String skills;
 }

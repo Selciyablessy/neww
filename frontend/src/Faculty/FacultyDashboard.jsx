@@ -21,20 +21,24 @@ const FacultyDashboard = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    const dept = faculty.department;
     Promise.all([
-      fetch("http://localhost:8080/api/student").then((r) => r.json()),
-      fetch("http://localhost:8080/api/alumni/status/approved").then((r) => r.json()),
-      fetch("http://localhost:8080/api/events").then((r) => r.json()),
+      fetch(`http://localhost:8080/api/student/department/${dept}`).then((r) => r.ok ? r.json() : []),
+      fetch(`http://localhost:8080/api/alumni/status/approved`).then((r) => r.ok ? r.json() : []),
+      fetch("http://localhost:8080/api/events").then((r) => r.ok ? r.json() : []),
     ])
       .then(([students, alumni, events]) => {
         const today = new Date(); today.setHours(0,0,0,0);
         const upcoming = Array.isArray(events)
           ? events.filter(e => e.date && new Date(e.date) >= today).length
           : 0;
+        const deptAlumni = Array.isArray(alumni)
+          ? alumni.filter(a => a.department === dept).length
+          : 0;
         setStats((prev) => ({
           ...prev,
           students: Array.isArray(students) ? students.length : 0,
-          alumni: Array.isArray(alumni) ? alumni.length : 0,
+          alumni: deptAlumni,
           events: upcoming,
         }));
       })
@@ -266,6 +270,13 @@ const FacultyDashboard = () => {
               Alumni
             </span>
 
+            <span
+              style={{ cursor: "pointer" }}
+              onClick={() => navigate("/faculty-workshops")}
+            >
+              Workshops
+            </span>
+
             <div
               onClick={toggleTheme}
               style={{
@@ -411,10 +422,10 @@ const FacultyDashboard = () => {
               <path d="M6 12v5a6 3 0 0 0 12 0v-5" />
               <path d="M12 17v5" />
             </svg>
-            Welcome, Faculty
+            Welcome, {faculty.name || "Faculty"}
           </h2>
           <p style={{ color: colors.textLight, fontSize: "14px" }}>
-            Manage students, alumni engagement, mentorship, and academic insights.
+            {faculty.department ? `Department: ${faculty.department} · ` : ""}Manage students, alumni engagement, mentorship, and academic insights.
           </p>
           {loginTime && (
             <p style={{ color: colors.textLight, fontSize: "13px", marginTop: "4px", display: "flex", alignItems: "center", gap: "6px" }}>
@@ -433,8 +444,8 @@ const FacultyDashboard = () => {
           }}
         >
           {[
-            { value: stats.students, label: "Total Students" },
-            { value: stats.alumni, label: "Active Alumni" },
+            { value: stats.students, label: `${faculty.department || "Dept"} Students` },
+            { value: stats.alumni, label: `${faculty.department || "Dept"} Alumni` },
             { value: stats.mentorship, label: "Mentorship Requests" },
             { value: stats.events, label: "Upcoming Events" },
           ].map((item, i) => (
@@ -517,6 +528,19 @@ const FacultyDashboard = () => {
               ),
               desc: "Approve and assign mentorship between alumni and students.",
               path: "/mentorship",
+            },
+            {
+              title: (
+                <>
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2" style={{ marginRight: "8px", verticalAlign: "middle" }}>
+                    <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+                    <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+                  </svg>
+                  Workshops
+                </>
+              ),
+              desc: "Create workshops, invite alumni experts, and manage the full pipeline.",
+              path: "/faculty-workshops",
             },
             {
               title: (

@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { FiSearch, FiSend } from "react-icons/fi";
 import StudentHeader from "./StudentHeader";
 
 const StudentInbox = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -27,9 +28,30 @@ const StudentInbox = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
+    // Load faculty (staff) + any assigned alumni mentor
+    const params = new URLSearchParams(location.search);
+    const mentorId = params.get("mentorId");
+    const mentorName = params.get("mentorName");
+
     fetch("http://localhost:8080/api/chat/staff-users")
-      .then((r) => r.json())
-      .then(setUsers)
+      .then((r) => r.ok ? r.json() : [])
+      .then(d => {
+        const list = Array.isArray(d) ? d : [];
+        // If coming from MyMentorship with a mentor, add alumni to list if not already there
+        if (mentorId) {
+          const alreadyIn = list.find(u => u.id === Number(mentorId) && u.role === "Alumni");
+          if (!alreadyIn) {
+            list.unshift({ id: Number(mentorId), name: mentorName || "Alumni Mentor", email: "", role: "Alumni" });
+          }
+        }
+        setUsers(list);
+        // Auto-select mentor if mentorId param present
+        if (mentorId) {
+          const mentor = list.find(u => u.id === Number(mentorId) && u.role === "Alumni") ||
+                         { id: Number(mentorId), name: mentorName || "Alumni Mentor", email: "", role: "Alumni" };
+          setSelectedUser(mentor);
+        }
+      })
       .catch(console.error);
   }, []);
 
@@ -45,24 +67,26 @@ const StudentInbox = () => {
   }, [messages]);
 
   const fetchMessages = () => {
-    fetch(`http://localhost:8080/api/chat/faculty-conversation?facultyId=${selectedUser.id}&userId=${student.id}&userRole=Student`)
-      .then((r) => r.json())
-      .then(setMessages)
+    if (!selectedUser) return;
+    // Alumni mentor uses alumni-conversation endpoint; faculty uses faculty-conversation
+    const url = selectedUser.role === "Alumni"
+      ? `http://localhost:8080/api/chat/alumni-conversation?alumniId=${selectedUser.id}&userId=${student.id}&userRole=Student`
+      : `http://localhost:8080/api/chat/faculty-conversation?facultyId=${selectedUser.id}&userId=${student.id}&userRole=Student`;
+    fetch(url)
+      .then((r) => r.ok ? r.json() : [])
+      .then(d => setMessages(Array.isArray(d) ? d : []))
       .catch(console.error);
   };
 
   const sendMessage = async () => {
     if (!input.trim() || !selectedUser) return;
+    const body = selectedUser.role === "Alumni"
+      ? { alumniId: selectedUser.id, userId: student.id, userRole: "Student", message: input.trim(), senderType: "Student" }
+      : { facultyId: selectedUser.id, userId: student.id, userRole: "Student", message: input.trim(), senderType: "Student" };
     await fetch("http://localhost:8080/api/chat/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        facultyId: selectedUser.id,
-        userId: student.id,
-        userRole: "Student",
-        message: input.trim(),
-        senderType: "Student",
-      }),
+      body: JSON.stringify(body),
     });
     setInput("");
     fetchMessages();
@@ -74,7 +98,7 @@ const StudentInbox = () => {
 
   const filteredUsers = users.filter((u) =>
     u.name.toLowerCase().includes(search.toLowerCase()) ||
-    u.email.toLowerCase().includes(search.toLowerCase())
+    (u.email && u.email.toLowerCase().includes(search.toLowerCase()))
   );
 
   return (
@@ -82,10 +106,8 @@ const StudentInbox = () => {
 
       <StudentHeader notificationCount={0} />
 
-      {/* Chat Layout */}
       <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", flex: 1, overflow: "hidden" }}>
 
-        {/* LEFT: User List */}
         <div style={{ background: colors.card, borderRight: `1px solid ${colors.border}`, display: "flex", flexDirection: "column" }}>
           <div style={{ padding: "16px", borderBottom: `1px solid ${colors.border}` }}>
             <h3 style={{ margin: "0 0 12px", color: colors.textPrimary, fontSize: "15px" }}>Conversations</h3>
@@ -101,18 +123,19 @@ const StudentInbox = () => {
               <p style={{ padding: "20px", textAlign: "center", color: colors.textSecondary, fontSize: "13px" }}>No users found.</p>
             ) : filteredUsers.map((u) => {
               const isSelected = selectedUser?.id === u.id && selectedUser?.role === u.role;
+              const roleColor = u.role === "Alumni" ? "#10B981" : colors.secondary;
               return (
                 <div key={`${u.role}-${u.id}`} onClick={() => setSelectedUser(u)}
                   style={{ padding: "14px 16px", cursor: "pointer", borderBottom: `1px solid ${colors.border}`, background: isSelected ? "#EFF6FF" : colors.card, borderLeft: isSelected ? `3px solid ${colors.secondary}` : "3px solid transparent" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <div style={{ width: "38px", height: "38px", borderRadius: "50%", background: `${colors.secondary}20`, color: colors.secondary, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "15px", flexShrink: 0 }}>
+                    <div style={{ width: "38px", height: "38px", borderRadius: "50%", background: `${roleColor}20`, color: roleColor, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "15px", flexShrink: 0 }}>
                       {u.name.charAt(0).toUpperCase()}
                     </div>
                     <div style={{ minWidth: 0 }}>
                       <p style={{ margin: 0, fontWeight: "600", fontSize: "14px", color: colors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
-                      <p style={{ margin: 0, fontSize: "12px", color: colors.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.email}</p>
+                      <p style={{ margin: 0, fontSize: "12px", color: colors.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.email || u.role}</p>
                     </div>
-                    <span style={{ marginLeft: "auto", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600", background: `${colors.secondary}20`, color: colors.secondary, flexShrink: 0 }}>{u.role}</span>
+                    <span style={{ marginLeft: "auto", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600", background: `${roleColor}20`, color: roleColor, flexShrink: 0 }}>{u.role}</span>
                   </div>
                 </div>
               );
@@ -120,13 +143,12 @@ const StudentInbox = () => {
           </div>
         </div>
 
-        {/* RIGHT: Chat Window */}
         <div style={{ display: "flex", flexDirection: "column", background: colors.bg }}>
           {!selectedUser ? (
             <div style={{ flex: 1, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", color: colors.textSecondary }}>
               <div style={{ fontSize: "48px", marginBottom: "12px" }}>💬</div>
               <p style={{ fontSize: "16px", fontWeight: "500" }}>Select a user to start chatting</p>
-              <p style={{ fontSize: "13px" }}>Choose from Faculty on the left</p>
+              <p style={{ fontSize: "13px" }}>Choose Faculty or your Alumni Mentor on the left</p>
             </div>
           ) : (
             <>
@@ -136,7 +158,7 @@ const StudentInbox = () => {
                 </div>
                 <div>
                   <p style={{ margin: 0, fontWeight: "600", fontSize: "15px", color: colors.textPrimary }}>{selectedUser.name}</p>
-                  <p style={{ margin: 0, fontSize: "12px", color: colors.textSecondary }}>{selectedUser.email} · {selectedUser.role}</p>
+                  <p style={{ margin: 0, fontSize: "12px", color: colors.textSecondary }}>{selectedUser.email || selectedUser.role} · {selectedUser.role}</p>
                 </div>
               </div>
 

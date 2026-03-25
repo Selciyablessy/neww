@@ -2,19 +2,44 @@ package com.alumni.backend.controller;
 
 import com.alumni.backend.model.User;
 import com.alumni.backend.service.AdminService;
+import com.alumni.backend.repository.AlumniRepository;
+import com.alumni.backend.repository.FacultyRepository;
+import com.alumni.backend.repository.StudentRepository;
+import com.alumni.backend.repository.EventRepository;
+import com.alumni.backend.repository.MentorshipRequestRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admin")
 @CrossOrigin(origins = "http://localhost:3000")
 public class AdminController {
 
-    @Autowired
-    private AdminService adminService;
+    @Autowired private AdminService adminService;
+    @Autowired private AlumniRepository alumniRepository;
+    @Autowired private FacultyRepository facultyRepository;
+    @Autowired private StudentRepository studentRepository;
+    @Autowired private EventRepository eventRepository;
+    @Autowired private MentorshipRequestRepository mentorshipRequestRepository;
+
+    @GetMapping("/stats")
+    public ResponseEntity<?> getStats() {
+        Map<String, Object> stats = new HashMap<>();
+        stats.put("totalAlumni", alumniRepository.findByStatus("Approved").size());
+        stats.put("totalFaculty", facultyRepository.findByStatus("Approved").size());
+        stats.put("totalStudents", studentRepository.findByStatus("Approved").size());
+        stats.put("totalEvents", eventRepository.count());
+        stats.put("pendingAlumni", alumniRepository.findByStatus("Pending").size());
+        stats.put("pendingFaculty", facultyRepository.findByStatus("Pending").size());
+        stats.put("pendingStudents", studentRepository.findByStatus("Pending").size());
+        stats.put("activeMentorships", mentorshipRequestRepository.findByStatus("Accepted").size());
+        return ResponseEntity.ok(stats);
+    }
 
     @GetMapping("/alumni")
     public List<User> getAlumni() {

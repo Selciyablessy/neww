@@ -1,41 +1,60 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiUser, FiMail, FiPhone, FiLock, FiBell } from "react-icons/fi";
+import { FiUser, FiMail, FiLock } from "react-icons/fi";
 import logo from "../assets/sample.png";
 
 const AdminProfile = () => {
   const navigate = useNavigate();
   const [editMode, setEditMode] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
-  const [notifications] = useState(7);
-
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, []);
+  const admin = JSON.parse(localStorage.getItem("user") || "{}");
 
   const [adminData, setAdminData] = useState({
-    name: "Admin User",
-    email: "admin@gradlink.com",
-    phone: "+91 9876543210",
+    name: admin.name || "",
+    email: admin.email || "",
   });
 
-  const [passwordData, setPasswordData] = useState({
-    currentPassword: "",
-    newPassword: "",
-  });
+  const [passwordData, setPasswordData] = useState({ currentPassword: "", newPassword: "", confirmPassword: "" });
+  const [saving, setSaving] = useState(false);
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState("");
+  const [pwSuccess, setPwSuccess] = useState("");
 
-  const handleChange = (e) => {
-    setAdminData({ ...adminData, [e.target.name]: e.target.value });
+  useEffect(() => { window.scrollTo(0, 0); }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`http://localhost:8080/api/auth/admin/${admin.id}/profile`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: adminData.name, email: adminData.email }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      const updated = await res.json();
+      localStorage.setItem("user", JSON.stringify({ ...admin, ...updated }));
+      setEditMode(false);
+    } catch (e) { alert(e.message || "Failed to save"); }
+    setSaving(false);
   };
 
-  const handlePasswordChange = (e) => {
-    setPasswordData({ ...passwordData, [e.target.name]: e.target.value });
-  };
-
-  const handleSave = () => {
-    setEditMode(false);
-    alert("Profile Updated Successfully!");
+  const handlePasswordChange = async () => {
+    setPwError(""); setPwSuccess("");
+    if (!passwordData.currentPassword || !passwordData.newPassword) { setPwError("All fields required."); return; }
+    if (passwordData.newPassword !== passwordData.confirmPassword) { setPwError("New passwords do not match."); return; }
+    setPwSaving(true);
+    try {
+      const res = await fetch(`http://localhost:8080/api/auth/admin/${admin.id}/password`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: passwordData.currentPassword, newPassword: passwordData.newPassword }),
+      });
+      if (!res.ok) throw new Error(await res.text());
+      setPwSuccess("Password updated successfully!");
+      setPasswordData({ currentPassword: "", newPassword: "", confirmPassword: "" });
+    } catch (e) { setPwError(e.message || "Failed to update password"); }
+    setPwSaving(false);
   };
 
   const colors = {
@@ -189,36 +208,7 @@ const AdminProfile = () => {
         <div style={{ display: "flex", alignItems: "center", gap: "25px" }}>
           <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin-dashboard")}>Dashboard</span>
           <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin-profile")}>Profile</span>
-
-          <div style={{ position: "relative" }}>
-            <FiBell size={22} />
-            <span
-              style={{
-                position: "absolute",
-                top: "-8px",
-                right: "-10px",
-                background: "red",
-                borderRadius: "50%",
-                padding: "2px 6px",
-                fontSize: "10px",
-              }}
-            >
-              {notifications}
-            </span>
-          </div>
-
-          <svg
-            width="22"
-            height="22"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#fff"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{ cursor: "pointer" }}
-            onClick={() => setShowLogout(true)}
-          >
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "pointer" }} onClick={() => setShowLogout(true)}>
             <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
             <polyline points="16 17 21 12 16 7" />
             <line x1="21" y1="12" x2="9" y2="12" />
@@ -295,62 +285,21 @@ const AdminProfile = () => {
             </h3>
 
             <div style={{ marginBottom: "15px" }}>
-              <label style={{ color: colors.textLight }}>
-                <FiUser /> Name
-              </label>
-              <input
-                type="text"
-                name="name"
-                value={adminData.name}
-                disabled={!editMode}
-                onChange={handleChange}
-                style={inputStyle}
-              />
+              <label style={{ color: colors.textLight }}><FiUser /> Name</label>
+              <input type="text" name="name" value={adminData.name} disabled={!editMode}
+                onChange={(e) => setAdminData({ ...adminData, name: e.target.value })} style={inputStyle} />
             </div>
 
             <div style={{ marginBottom: "15px" }}>
-              <label style={{ color: colors.textLight }}>
-                <FiMail /> Email
-              </label>
-              <input
-                type="email"
-                name="email"
-                value={adminData.email}
-                disabled={!editMode}
-                onChange={handleChange}
-                style={inputStyle}
-              />
-            </div>
-
-            <div style={{ marginBottom: "15px" }}>
-              <label style={{ color: colors.textLight }}>
-                <FiPhone /> Phone
-              </label>
-              <input
-                type="text"
-                name="phone"
-                value={adminData.phone}
-                disabled={!editMode}
-                onChange={handleChange}
-                style={inputStyle}
-              />
+              <label style={{ color: colors.textLight }}><FiMail /> Email</label>
+              <input type="email" name="email" value={adminData.email} disabled={!editMode}
+                onChange={(e) => setAdminData({ ...adminData, email: e.target.value })} style={inputStyle} />
             </div>
 
             {editMode && (
-              <button
-                onClick={handleSave}
-                style={{
-                  marginTop: "15px",
-                  padding: "10px 18px",
-                  background: colors.secondary,
-                  border: "none",
-                  borderRadius: "8px",
-                  cursor: "pointer",
-                  fontWeight: "600",
-                  color: "#fff",
-                }}
-              >
-                Save Changes
+              <button onClick={handleSave} disabled={saving}
+                style={{ marginTop: "15px", padding: "10px 18px", background: saving ? "#9CA3AF" : colors.secondary, border: "none", borderRadius: "8px", cursor: saving ? "not-allowed" : "pointer", fontWeight: "600", color: "#fff" }}>
+                {saving ? "Saving..." : "Save Changes"}
               </button>
             )}
           </div>
@@ -370,42 +319,25 @@ const AdminProfile = () => {
           </h3>
 
           <div style={{ marginBottom: "15px" }}>
-            <label style={{ color: colors.textLight }}>
-              <FiLock /> Current Password
-            </label>
-            <input
-              type="password"
-              name="currentPassword"
-              onChange={handlePasswordChange}
-              style={inputStyle}
-            />
+            <label style={{ color: colors.textLight }}><FiLock /> Current Password</label>
+            <input type="password" value={passwordData.currentPassword}
+              onChange={(e) => setPasswordData({ ...passwordData, currentPassword: e.target.value })} style={inputStyle} />
           </div>
-
           <div style={{ marginBottom: "15px" }}>
-            <label style={{ color: colors.textLight }}>
-              <FiLock /> New Password
-            </label>
-            <input
-              type="password"
-              name="newPassword"
-              onChange={handlePasswordChange}
-              style={inputStyle}
-            />
+            <label style={{ color: colors.textLight }}><FiLock /> New Password</label>
+            <input type="password" value={passwordData.newPassword}
+              onChange={(e) => setPasswordData({ ...passwordData, newPassword: e.target.value })} style={inputStyle} />
           </div>
-
-          <button
-            style={{
-              marginTop: "10px",
-              padding: "10px 18px",
-              background: colors.secondary,
-              border: "none",
-              borderRadius: "8px",
-              cursor: "pointer",
-              fontWeight: "600",
-              color: "#fff",
-            }}
-          >
-            Update Password
+          <div style={{ marginBottom: "15px" }}>
+            <label style={{ color: colors.textLight }}><FiLock /> Confirm New Password</label>
+            <input type="password" value={passwordData.confirmPassword}
+              onChange={(e) => setPasswordData({ ...passwordData, confirmPassword: e.target.value })} style={inputStyle} />
+          </div>
+          {pwError && <p style={{ color: "#EF4444", fontSize: "13px", marginBottom: "10px" }}>⚠️ {pwError}</p>}
+          {pwSuccess && <p style={{ color: "#10B981", fontSize: "13px", marginBottom: "10px" }}>✓ {pwSuccess}</p>}
+          <button onClick={handlePasswordChange} disabled={pwSaving}
+            style={{ marginTop: "10px", padding: "10px 18px", background: pwSaving ? "#9CA3AF" : colors.secondary, border: "none", borderRadius: "8px", cursor: pwSaving ? "not-allowed" : "pointer", fontWeight: "600", color: "#fff" }}>
+            {pwSaving ? "Updating..." : "Update Password"}
           </button>
         </div>
       </div>

@@ -17,18 +17,23 @@ const colors = {
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [notifications] = useState(7);
+  const [notifications] = useState(0);
   const [showLogout, setShowLogout] = useState(false);
   const [queries, setQueries] = useState([]);
   const [querySearch, setQuerySearch] = useState("");
   const [queryRole, setQueryRole] = useState("All");
+  const [stats, setStats] = useState({ totalAlumni: 0, totalFaculty: 0, totalStudents: 0, totalEvents: 0, pendingAlumni: 0, pendingFaculty: 0, pendingStudents: 0, activeMentorships: 0 });
 
   useEffect(() => {
     window.scrollTo(0, 0);
     fetch("http://localhost:8080/api/contact/all")
-      .then((res) => res.json())
-      .then((data) => setQueries(data))
+      .then((res) => res.ok ? res.json() : [])
+      .then((data) => setQueries(Array.isArray(data) ? data : []))
       .catch((err) => console.error("Failed to fetch queries:", err));
+    fetch("http://localhost:8080/api/admin/stats")
+      .then((res) => res.ok ? res.json() : {})
+      .then((data) => setStats(s => ({ ...s, ...data })))
+      .catch(() => {});
   }, []);
 
   const roleColor = (role) => {
@@ -63,11 +68,13 @@ const AdminDashboard = () => {
     { month: "Jun", users: 720 },
   ];
 
-  const stats = [
-    { title: "Total Alumni", value: "1,240", icon: <FiUsers size={26} />, color: "#1D546D" },
-    { title: "Active Users", value: "320", icon: <FiTrendingUp size={26} />, color: "#0EA5E9" },
-    { title: "Events Hosted", value: "28", icon: <FiCalendar size={26} />, color: "#10B981" },
-    { title: "Pending Approvals", value: "12", icon: <FiCheckCircle size={26} />, color: "#F59E0B" },
+  const statCards = [
+    { title: "Total Alumni", value: stats.totalAlumni, icon: <FiUsers size={26} />, color: "#1D546D" },
+    { title: "Total Faculty", value: stats.totalFaculty, icon: <FiTrendingUp size={26} />, color: "#0EA5E9" },
+    { title: "Total Students", value: stats.totalStudents, icon: <FiUsers size={26} />, color: "#10B981" },
+    { title: "Total Events", value: stats.totalEvents, icon: <FiCalendar size={26} />, color: "#8B5CF6" },
+    { title: "Pending Approvals", value: stats.pendingAlumni + stats.pendingFaculty + stats.pendingStudents, icon: <FiCheckCircle size={26} />, color: "#F59E0B" },
+    { title: "Active Mentorships", value: stats.activeMentorships, icon: <FiTrendingUp size={26} />, color: "#EF4444" },
   ];
 
   const quickActions = [
@@ -130,7 +137,7 @@ const AdminDashboard = () => {
         <p style={{ color: colors.textSecondary }}>Here's what's happening in your alumni portal today.</p>
 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "20px", marginTop: "30px" }}>
-          {stats.map((stat, index) => (
+          {statCards.map((stat, index) => (
             <motion.div key={index} whileHover={{ y: -8, scale: 1.02 }}
               style={{ background: colors.card, borderRadius: "16px", padding: "24px", boxShadow: "0 10px 25px rgba(0,0,0,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}
             >

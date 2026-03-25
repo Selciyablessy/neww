@@ -13,27 +13,30 @@ const ManageStudents = () => {
   const [loading, setLoading]   = useState(true);
   const [search, setSearch]     = useState("");
   const [batchFilter, setBatch] = useState("All");
-  const [deptFilter, setDept]   = useState("All");
+
+  const faculty = JSON.parse(localStorage.getItem("user") || "{}");
+  const facultyDept = faculty.department || "";
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    fetch("http://localhost:8080/api/student")
-      .then(r => r.json())
+    const url = facultyDept
+      ? `http://localhost:8080/api/student/department/${facultyDept}`
+      : "http://localhost:8080/api/student";
+    fetch(url)
+      .then(r => r.ok ? r.json() : [])
       .then(d => { setStudents(Array.isArray(d) ? d : []); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);
 
-  const batches     = ["All", ...new Set(students.map(s => s.batch).filter(Boolean))];
-  const departments = ["All", ...new Set(students.map(s => s.department).filter(Boolean))];
+  const batches = ["All", ...new Set(students.map(s => s.batch).filter(Boolean))];
 
   const filtered = useMemo(() => students.filter(s => {
     const q = search.toLowerCase();
     return (
       (s.name?.toLowerCase().includes(q) || s.email?.toLowerCase().includes(q)) &&
-      (batchFilter === "All" || s.batch === batchFilter) &&
-      (deptFilter  === "All" || s.department === deptFilter)
+      (batchFilter === "All" || s.batch === batchFilter)
     );
-  }), [students, search, batchFilter, deptFilter]);
+  }), [students, search, batchFilter]);
 
   const approved = students.filter(s => s.status === "Approved").length;
   const pending  = students.filter(s => s.status === "Pending").length;
@@ -95,6 +98,7 @@ const ManageStudents = () => {
         {/* Page title */}
         <div style={{ marginBottom: "24px" }}>
           <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: colors.textPrimary }}>Manage Students</h1>
+          {facultyDept && <p style={{ margin: "4px 0 0", fontSize: "13px", color: colors.textSecondary }}>Showing students from <strong>{facultyDept}</strong> department</p>}
         </div>
 
         {/* Department Overview */}
@@ -122,10 +126,6 @@ const ManageStudents = () => {
           <select value={batchFilter} onChange={e => setBatch(e.target.value)}
             style={{ padding: "10px 14px", borderRadius: "8px", border: `1px solid ${colors.border}`, background: colors.bg, color: colors.textPrimary, cursor: "pointer", fontSize: "14px" }}>
             {batches.map(b => <option key={b} value={b}>{b === "All" ? "All Batches" : `Batch ${b}`}</option>)}
-          </select>
-          <select value={deptFilter} onChange={e => setDept(e.target.value)}
-            style={{ padding: "10px 14px", borderRadius: "8px", border: `1px solid ${colors.border}`, background: colors.bg, color: colors.textPrimary, cursor: "pointer", fontSize: "14px" }}>
-            {departments.map(d => <option key={d} value={d}>{d === "All" ? "All Departments" : d}</option>)}
           </select>
         </div>
 

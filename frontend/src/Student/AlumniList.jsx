@@ -24,8 +24,8 @@ const AlumniList = () => {
   const [batchFilter, setBatchFilter] = useState("");
 
   useEffect(() => {
-    fetch("http://localhost:8080/api/alumni/status/approved")
-      .then((r) => r.json())
+    fetch("http://localhost:8080/api/alumni/status/Approved")
+      .then((r) => r.ok ? r.json() : [])
       .then((data) => { setAlumni(data); setLoading(false); })
       .catch(() => setLoading(false));
   }, []);

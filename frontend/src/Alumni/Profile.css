@@ -1,230 +1,205 @@
-/* ===============================
-   GLOBAL PROFILE PAGE
-================================ */
-.profile-container {
-  background-color: #ffffff;
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+.profile-page {
+  background: #f0f4f8;
   min-height: 100vh;
+  font-family: "Segoe UI", sans-serif;
   padding-bottom: 60px;
-  font-family: "Inter", "Segoe UI", sans-serif;
-  color: #1B3C53;
 }
 
-/* ===============================
-   COVER / HEADER SECTION
-================================ */
-.cover-section {
+/* COVER BANNER */
+.cover-banner {
+  width: 100%;
+  height: 180px;
+  background: linear-gradient(135deg, #041822 0%, #1D546D 60%, #5F9598 100%);
+}
+
+/* PROFILE HEADER CARD */
+.profile-header-card {
+  max-width: 1100px;
+  margin: -60px auto 0 auto;
   background: #ffffff;
-  border-bottom: 1px solid #e6eef5;
-  padding: 50px 80px 30px 80px;
+  border-radius: 16px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.08);
+  padding: 0 36px 24px 36px;
 }
 
-.cover-overlay {
+.profile-header-top {
   display: flex;
+  align-items: flex-end;
   justify-content: space-between;
+  gap: 16px;
+}
+
+.profile-avatar-wrap {
+  margin-top: -50px;
+  margin-bottom: 8px;
+}
+
+.profile-avatar {
+  width: 100px !important;
+  height: 100px !important;
+  font-size: 36px !important;
+  font-weight: 700 !important;
+  background: #1D546D !important;
+  border: 4px solid #ffffff !important;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.15) !important;
+}
+
+.profile-header-info {
+  flex: 1;
+  padding-bottom: 4px;
+  padding-top: 12px;
+}
+
+.profile-header-info h2 {
+  font-size: 20px;
+  font-weight: 700;
+  color: #041822;
+  margin-bottom: 3px;
+}
+
+.profile-header-info .job-title {
+  font-size: 13.5px;
+  color: #1D546D;
+  font-weight: 500;
+  margin-bottom: 8px;
+}
+
+.profile-meta-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
   align-items: center;
 }
 
-/* Avatar */
-.profile-avatar {
-  width: 110px !important;
-  height: 110px !important;
-  background-color: #234C6A !important;
-  font-size: 38px !important;
-  font-weight: 600;
-  border: 4px solid #ffffff;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-}
-
-/* Name */
-.profile-header-info h2 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-  color: #1B3C53;
-}
-
-.profile-header-info p {
-  margin-top: 6px;
-  font-size: 14px;
+.meta-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f0f4f8;
   color: #456882;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px 10px;
+  border-radius: 20px;
 }
 
-/* Verified Badge */
 .verified-badge {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  background-color: #eaf3fa;
-  color: #234C6A;
-  padding: 5px 12px;
-  border-radius: 20px;
+  gap: 5px;
+  background: #e6f4ea;
+  color: #1a7f37;
   font-size: 12px;
   font-weight: 600;
-  margin-top: 10px;
+  padding: 3px 10px;
+  border-radius: 20px;
 }
 
-/* Edit Button */
 .edit-btn {
-  background-color: #234C6A !important;
-  color: #ffffff !important;
+  background-color: #1D546D !important;
+  color: #fff !important;
   font-weight: 600 !important;
-  border-radius: 6px !important;
-  padding: 8px 18px !important;
+  border-radius: 8px !important;
+  padding: 8px 20px !important;
   text-transform: none !important;
-  transition: 0.2s ease !important;
+  white-space: nowrap;
+  align-self: flex-end;
+  margin-bottom: 4px;
 }
 
-.edit-btn:hover {
-  background-color: #1B3C53 !important;
-}
+.edit-btn:hover { background-color: #041822 !important; }
 
-/* ===============================
-   DASHBOARD GRID
-================================ */
-.profile-dashboard {
+/* BODY GRID */
+.profile-body {
+  max-width: 1100px;
+  margin: 24px auto 0 auto;
   display: grid;
   grid-template-columns: 300px 1fr;
-  gap: 35px;
-  padding: 40px 80px;
+  gap: 24px;
 }
 
-/* Sidebar */
-.profile-sidebar {
-  display: flex;
-  flex-direction: column;
-  gap: 25px;
+/* CARDS */
+.p-card {
+  background: #ffffff;
+  border-radius: 14px;
+  box-shadow: 0 2px 10px rgba(0,0,0,0.06);
+  padding: 22px;
+  margin-bottom: 20px;
 }
 
-/* ===============================
-   CARDS
-================================ */
-.profile-card {
-  border-radius: 12px !important;
-  border: 1px solid #edf2f7;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03) !important;
-  background-color: #ffffff;
-}
-
-.profile-card .MuiCardContent-root {
-  padding: 22px !important;
-}
-
-/* Section Title */
-.section-title {
-  font-size: 16px;
+.p-card-title {
+  font-size: 13px;
   font-weight: 700;
-  color: #1B3C53;
+  color: #041822;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  margin-bottom: 16px;
+  padding-bottom: 10px;
+  border-bottom: 2px solid #f0f4f8;
+}
+
+/* CONTACT ITEMS */
+.contact-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
   margin-bottom: 16px;
 }
 
-/* Divider */
-.MuiDivider-root {
-  margin: 10px 0 20px 0 !important;
+.contact-item svg {
+  color: #1D546D;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
-/* ===============================
-   TEXT HIERARCHY
-================================ */
-.MuiTypography-subtitle2 {
-  font-weight: 600 !important;
-  font-size: 13px !important;
-  color: #456882 !important;
-}
-
-.MuiTypography-body1 {
-  font-size: 14px !important;
-  color: #1B3C53 !important;
-}
-
-/* ===============================
-   STATS BOX
-================================ */
-.stat-box {
-  display: flex;
-  justify-content: space-between;
-  padding: 8px 0;
-  font-size: 14px;
-}
-
-.stat-box strong {
-  font-weight: 600;
-  color: #1B3C53;
-}
-
-/* ===============================
-   CONTACT ITEMS
-================================ */
-.contact-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 14px;
-  color: #456882;
-  margin-bottom: 10px;
-}
-
-/* ===============================
-   SKILL CHIPS
-================================ */
-.skill-chip {
-  background-color: #eef4f8 !important;
-  color: #234C6A !important;
-  font-weight: 500 !important;
-  margin: 6px 6px 0 0 !important;
-  border-radius: 6px !important;
-}
-
-/* ===============================
-   ALUMNI ID CARD
-================================ */
+/* ALUMNI ID CARD */
 .alumni-id-card {
-  background-color: #234C6A;
-  color: #ffffff;
-  padding: 20px;
-  border-radius: 12px;
+  background: linear-gradient(135deg, #041822, #1D546D);
+  color: #fff;
+  border-radius: 14px;
+  padding: 22px;
+  margin-bottom: 20px;
 }
 
 .alumni-id-card h4 {
-  margin-bottom: 10px;
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
+  margin-bottom: 14px;
+  letter-spacing: 0.6px;
+  opacity: 0.8;
+  text-transform: uppercase;
 }
 
 .alumni-id-card p {
   font-size: 13px;
+  margin-bottom: 6px;
   opacity: 0.9;
-  margin-bottom: 5px;
 }
 
 .download-btn {
-  margin-top: 15px !important;
-  background-color: #ffffff !important;
-  color: #234C6A !important;
+  margin-top: 14px !important;
+  background: rgba(255,255,255,0.15) !important;
+  color: #fff !important;
   font-weight: 600 !important;
-  border-radius: 6px !important;
+  border-radius: 8px !important;
   text-transform: none !important;
+  border: 1px solid rgba(255,255,255,0.3) !important;
 }
 
-.download-btn:hover {
-  background-color: #e6eef5 !important;
+.download-btn:hover { background: rgba(255,255,255,0.25) !important; }
+
+/* ABOUT */
+.about-text {
+  font-size: 14px;
+  color: #456882;
+  line-height: 1.8;
 }
 
-/* ===============================
-   RESPONSIVE DESIGN
-================================ */
-@media (max-width: 1024px) {
-  .profile-dashboard {
-    grid-template-columns: 1fr;
-    padding: 30px;
-  }
-
-  .cover-section {
-    padding: 40px 30px;
-  }
-
-  .cover-overlay {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 20px;
-  }
+/* RESPONSIVE */
+@media (max-width: 900px) {
+  .profile-body { grid-template-columns: 1fr; padding: 0 16px; }
+  .profile-header-card { padding: 0 20px 20px 20px; margin: -50px 16px 0 16px; }
+  .profile-header-top { flex-direction: column; align-items: flex-start; }
 }

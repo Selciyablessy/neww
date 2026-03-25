@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiBell, FiSearch, FiCheck, FiX, FiTrash2 } from "react-icons/fi";
+import { FiBell, FiSearch, FiCheck, FiX, FiTrash2, FiUserPlus } from "react-icons/fi";
 import logo from "../assets/sample.png";
 
 const ManageFaculty = () => {
@@ -9,6 +9,11 @@ const ManageFaculty = () => {
   const [showLogout, setShowLogout] = useState(false);
   const [notifications] = useState(7);
   const [searchTerm, setSearchTerm] = useState("");
+  const [deptFilter, setDeptFilter] = useState("All");
+  const [mentorModal, setMentorModal] = useState(null); // faculty being assigned
+  const [deptStudents, setDeptStudents] = useState([]);
+  const [loadingStudents, setLoadingStudents] = useState(false);
+  const [assigning, setAssigning] = useState({});
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -18,8 +23,8 @@ const ManageFaculty = () => {
 
   useEffect(() => {
     fetch("http://localhost:8080/api/faculty")
-      .then(res => res.json())
-      .then(data => setFaculty(data))
+      .then(res => res.ok ? res.json() : [])
+      .then(data => setFaculty(Array.isArray(data) ? data : []))
       .catch(err => console.error("Failed to fetch faculty:", err));
   }, []);
 
@@ -32,10 +37,14 @@ const ManageFaculty = () => {
     textLight: "#6B7280",
   };
 
-  const filteredFaculty = faculty.filter(f =>
-    f.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    f.email.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  const filteredFaculty = faculty.filter(f => {
+    const matchSearch = f.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      f.email.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchDept = deptFilter === "All" || f.department === deptFilter;
+    return matchSearch && matchDept;
+  });
+
+  const departments = ["All", ...new Set(faculty.map(f => f.department).filter(Boolean))];
 
   const handleApprove = async (id) => {
     await fetch(`http://localhost:8080/api/faculty/${id}/approve`, { method: "PUT" });
@@ -52,6 +61,42 @@ const ManageFaculty = () => {
       });
       setFaculty(faculty.map(f => f.id === id ? { ...f, status: "Rejected" } : f));
     }
+  };
+
+  const openMentorModal = async (fac) => {
+    setMentorModal(fac);
+    setDeptStudents([]);
+    if (!fac.department) return;
+    setLoadingStudents(true);
+    try {
+      const res = await fetch(`http://localhost:8080/api/student/department/${fac.department}`);
+      const data = await res.json();
+      setDeptStudents(Array.isArray(data) ? data : []);
+    } catch (_) {}
+    setLoadingStudents(false);
+  };
+
+  const handleAssign = async (student) => {
+    setAssigning((p) => ({ ...p, [student.id]: true }));
+    try {
+      const res = await fetch(`http://localhost:8080/api/student/${student.id}/assign-mentor`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mentorId: mentorModal.id, mentorName: mentorModal.name }),
+      });
+      const updated = await res.json();
+      setDeptStudents((p) => p.map((s) => s.id === updated.id ? updated : s));
+    } catch (_) {}
+    setAssigning((p) => ({ ...p, [student.id]: false }));
+  };
+
+  const handleRemoveMentor = async (student) => {
+    setAssigning((p) => ({ ...p, [student.id]: true }));
+    try {
+      await fetch(`http://localhost:8080/api/student/${student.id}/remove-mentor`, { method: "PATCH" });
+      setDeptStudents((p) => p.map((s) => s.id === student.id ? { ...s, mentorId: null, mentorName: null } : s));
+    } catch (_) {}
+    setAssigning((p) => ({ ...p, [student.id]: false }));
   };
 
   const handleDelete = async (id) => {
@@ -102,10 +147,16 @@ const ManageFaculty = () => {
         <p style={{ color: colors.textLight, marginBottom: "25px" }}>View and manage all faculty members</p>
 
         <div style={{ background: "#fff", borderRadius: "16px", padding: "25px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px" }}>
-            <div style={{ position: "relative", width: "300px" }}>
-              <FiSearch style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: colors.textLight }} />
-              <input type="text" placeholder="Search faculty..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", padding: "10px 10px 10px 40px", borderRadius: "8px", border: "1px solid #E5E7EB", fontSize: "14px" }} />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", gap: "12px", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", gap: "12px", flex: 1 }}>
+              <div style={{ position: "relative", flex: "1 1 280px" }}>
+                <FiSearch style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: colors.textLight }} />
+                <input type="text" placeholder="Search faculty..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} style={{ width: "100%", padding: "10px 10px 10px 40px", borderRadius: "8px", border: "1px solid #E5E7EB", fontSize: "14px", boxSizing: "border-box" }} />
+              </div>
+              <select value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}
+                style={{ padding: "10px 14px", borderRadius: "8px", border: "1px solid #E5E7EB", background: "#fff", cursor: "pointer", fontSize: "14px", minWidth: "160px" }}>
+                {departments.map((d, i) => <option key={i} value={d}>{d === "All" ? "All Departments" : d}</option>)}
+              </select>
             </div>
             <button style={{ padding: "10px 20px", background: colors.secondary, color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "600" }}>Add Faculty</button>
           </div>
@@ -117,7 +168,7 @@ const ManageFaculty = () => {
                 <th style={{ padding: "12px", textAlign: "left", color: colors.primary, fontWeight: "600" }}>Department</th>
                 <th style={{ padding: "12px", textAlign: "left", color: colors.primary, fontWeight: "600" }}>Email</th>
                 <th style={{ padding: "12px", textAlign: "left", color: colors.primary, fontWeight: "600" }}>Phone</th>
-                <th style={{ padding: "12px", textAlign: "left", color: colors.primary, fontWeight: "600" }}>Status</th>
+                  <th style={{ padding: "12px", textAlign: "left", color: colors.primary, fontWeight: "600" }}>Status</th>
                 <th style={{ padding: "12px", textAlign: "center", color: colors.primary, fontWeight: "600" }}>Actions</th>
               </tr>
             </thead>
@@ -145,6 +196,9 @@ const ManageFaculty = () => {
                         <FiX size={13} /> Reject
                       </button>
                     )}
+                    <button onClick={() => openMentorModal(fac)} style={{ padding: "5px 10px", marginRight: "6px", background: "#1D546D", color: "#fff", border: "none", borderRadius: "6px", cursor: "pointer", fontSize: "12px", fontWeight: "600", display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                      <FiUserPlus size={13} /> Assign Mentor
+                    </button>
                     <FiTrash2 size={18} style={{ cursor: "pointer", color: "#EF4444", verticalAlign: "middle" }} onClick={() => handleDelete(fac.id)} />
                   </td>
                 </tr>
@@ -153,6 +207,74 @@ const ManageFaculty = () => {
           </table>
         </div>
       </div>
+      {/* ASSIGN MENTOR MODAL */}
+      {mentorModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000, padding: 20 }}>
+          <div style={{ background: "#fff", borderRadius: 16, width: "100%", maxWidth: 600, maxHeight: "85vh", display: "flex", flexDirection: "column", boxShadow: "0 20px 60px rgba(0,0,0,0.2)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "18px 24px", borderBottom: "1px solid #E5E7EB" }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 17, color: "#041822", fontWeight: 700 }}>Assign Mentor</h2>
+                <p style={{ margin: "3px 0 0", fontSize: 12, color: "#6B7280" }}>
+                  Faculty: <strong>{mentorModal.name}</strong> &nbsp;|&nbsp; Dept: <strong>{mentorModal.department || "—"}</strong>
+                </p>
+              </div>
+              <button onClick={() => setMentorModal(null)} style={{ background: "none", border: "none", cursor: "pointer", color: "#6B7280" }}><FiX size={20} /></button>
+            </div>
+
+            <div style={{ overflowY: "auto", flex: 1 }}>
+              {loadingStudents ? (
+                <p style={{ padding: 40, textAlign: "center", color: "#94A3B8" }}>Loading students...</p>
+              ) : deptStudents.length === 0 ? (
+                <p style={{ padding: 40, textAlign: "center", color: "#94A3B8" }}>No students found in {mentorModal.department} department.</p>
+              ) : (
+                <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+                  <thead>
+                    <tr style={{ background: "#F8FAFC" }}>
+                      {["Name", "Reg. No", "Year", "Current Mentor", "Action"].map((h) => (
+                        <th key={h} style={{ padding: "10px 16px", textAlign: "left", fontWeight: 600, color: "#1D546D", whiteSpace: "nowrap" }}>{h}</th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {deptStudents.map((s, i) => (
+                      <tr key={s.id} style={{ borderTop: "1px solid #F1F5F9", background: i % 2 === 0 ? "#fff" : "#FAFBFC" }}>
+                        <td style={{ padding: "10px 16px", fontWeight: 600, color: "#041822" }}>{s.name}</td>
+                        <td style={{ padding: "10px 16px", color: "#475569" }}>{s.registerNumber || "—"}</td>
+                        <td style={{ padding: "10px 16px", color: "#475569" }}>{s.year || "—"}</td>
+                        <td style={{ padding: "10px 16px" }}>
+                          {s.mentorName ? (
+                            <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 20, background: "#DCFCE7", color: "#16A34A", fontWeight: 600 }}>{s.mentorName}</span>
+                          ) : (
+                            <span style={{ fontSize: 11, color: "#94A3B8" }}>Not assigned</span>
+                          )}
+                        </td>
+                        <td style={{ padding: "10px 16px" }}>
+                          {s.mentorId === mentorModal.id ? (
+                            <button onClick={() => handleRemoveMentor(s)} disabled={assigning[s.id]}
+                              style={{ padding: "5px 12px", borderRadius: 6, border: "none", background: "#FEE2E2", color: "#DC2626", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
+                              {assigning[s.id] ? "..." : "Remove"}
+                            </button>
+                          ) : (
+                            <button onClick={() => handleAssign(s)} disabled={assigning[s.id]}
+                              style={{ padding: "5px 12px", borderRadius: 6, border: "none", background: "#1D546D", color: "#fff", fontWeight: 600, fontSize: 12, cursor: "pointer" }}>
+                              {assigning[s.id] ? "..." : "Assign"}
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+
+            <div style={{ padding: "14px 24px", borderTop: "1px solid #E5E7EB", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <span style={{ fontSize: 13, color: "#6B7280" }}>{deptStudents.filter(s => s.mentorId === mentorModal.id).length} student(s) assigned to this mentor</span>
+              <button onClick={() => setMentorModal(null)} style={{ padding: "9px 22px", borderRadius: 8, border: "none", background: "#1D546D", color: "#fff", fontWeight: 600, cursor: "pointer" }}>Done</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

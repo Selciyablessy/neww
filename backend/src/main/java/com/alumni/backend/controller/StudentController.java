@@ -31,6 +31,12 @@ public class StudentController {
     @GetMapping
     public ResponseEntity<?> getAll() { return ResponseEntity.ok(studentService.getAll()); }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getById(@PathVariable Long id) {
+        try { return ResponseEntity.ok(studentService.getById(id)); }
+        catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+    }
+
     @GetMapping("/status/{status}")
     public ResponseEntity<?> getByStatus(@PathVariable String status) {
         return ResponseEntity.ok(studentService.getByStatus(status));
@@ -57,6 +63,26 @@ public class StudentController {
     @DeleteMapping("/{id}")
     public ResponseEntity<?> delete(@PathVariable Long id) {
         try { studentService.delete(id); return ResponseEntity.ok("Deleted"); }
+        catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+    }
+
+    @GetMapping("/department/{dept}")
+    public ResponseEntity<?> getByDepartment(@PathVariable String dept) {
+        return ResponseEntity.ok(studentService.getByDepartment(dept));
+    }
+
+    @PatchMapping("/{id}/assign-mentor")
+    public ResponseEntity<?> assignMentor(@PathVariable Long id, @RequestBody Map<String, Object> body) {
+        try {
+            Long mentorId = Long.parseLong(body.get("mentorId").toString());
+            String mentorName = body.get("mentorName").toString();
+            return ResponseEntity.ok(studentService.assignMentor(id, mentorId, mentorName));
+        } catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+    }
+
+    @PatchMapping("/{id}/remove-mentor")
+    public ResponseEntity<?> removeMentor(@PathVariable Long id) {
+        try { studentService.removeMentor(id); return ResponseEntity.ok("Mentor removed"); }
         catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
     }
 

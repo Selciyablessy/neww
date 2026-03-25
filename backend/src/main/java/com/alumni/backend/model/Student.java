@@ -43,6 +43,10 @@ public class Student {
 
     private String batch;
 
+    private Long mentorId;
+
+    private String mentorName;
+
     private String role = "Student";
 
     @Column(nullable = false)

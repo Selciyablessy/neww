@@ -37,4 +37,19 @@ public class AdminAuthService {
         admin.setTheme(theme);
         return adminLoginRepository.save(admin);
     }
+
+    public Admin updateProfile(Long id, String name, String email) {
+        Admin admin = adminLoginRepository.findById(id).orElseThrow(() -> new RuntimeException("Not found"));
+        if (name != null && !name.isBlank()) admin.setName(name);
+        if (email != null && !email.isBlank()) admin.setEmail(email);
+        return adminLoginRepository.save(admin);
+    }
+
+    public void changePassword(Long id, String currentPassword, String newPassword) {
+        Admin admin = adminLoginRepository.findById(id).orElseThrow(() -> new RuntimeException("Not found"));
+        if (!passwordEncoder.matches(currentPassword, admin.getPassword()))
+            throw new RuntimeException("Current password is incorrect");
+        admin.setPassword(passwordEncoder.encode(newPassword));
+        adminLoginRepository.save(admin);
+    }
 }

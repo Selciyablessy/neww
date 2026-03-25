@@ -14,6 +14,24 @@ const Signup = () => {
     confirmPassword: "",
     role: "",
     batch: "",
+    jobTitle: "",
+    phone: "",
+    department: "",
+    linkedin: "",
+    about: "",
+    skills: "",
+    registerNumber: "",
+    year: "",
+    section: "",
+    cgpa: "",
+    github: "",
+    personalEmail: "",
+    // Faculty-specific
+    designation: "",
+    experience: "",
+    specialization: "",
+    monitoringClass: "",
+    monitoringSection: "",
   });
 
   // 🔐 Password Rules
@@ -60,18 +78,88 @@ const Signup = () => {
     setStep(2);
   };
 
+  const handleRoleNext = () => {
+    if (!formData.role) {
+      setError("Please select your role.");
+      return;
+    }
+    if (formData.role === "Alumni" || formData.role === "Student" || formData.role === "Faculty") {
+      setError("");
+      setStep(3);
+      return;
+    }
+    setError("");
+    handleRegister();
+  };
+
+  const handleRegister = async () => {
+    const { role } = formData;
+    if (!role) { setError("Please select your role."); return; }
+    await submitForm();
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const { role, batch } = formData;
+    await submitForm();
+  };
 
+  const validateFacultyFields = () => {
+    const { department, designation, experience, phone, linkedin } = formData;
+    if (!department.trim()) { setError("Department is required."); return false; }
+    if (!designation.trim()) { setError("Designation is required."); return false; }
+    if (experience.trim() && !/^\d+\s*(years?)?$/i.test(experience.trim())) { setError("Experience must be a number (e.g. 5 or 5 years)."); return false; }
+    if (phone.trim() && !/^[0-9]{10}$/.test(phone.trim())) { setError("Phone number must be exactly 10 digits."); return false; }
+    if (linkedin.trim() && !/^https?:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/.test(linkedin.trim())) { setError("Enter a valid LinkedIn URL (e.g. https://linkedin.com/in/yourname)."); return false; }
+    return true;
+  };
+
+  const validateStudentFields = () => {
+    const { registerNumber, department, year, batch, cgpa, phone, personalEmail, linkedin, github } = formData;
+    if (!registerNumber.trim()) { setError("Register Number is required."); return false; }
+    if (registerNumber.trim().length < 5) { setError("Register Number must be at least 5 characters."); return false; }
+    if (!department.trim()) { setError("Department is required."); return false; }
+    if (!year.trim()) { setError("Year is required."); return false; }
+    if (!batch.trim()) { setError("Batch is required (e.g., 2023-2027)."); return false; }
+    if (!/^\d{4}-\d{4}$/.test(batch.trim())) { setError("Batch must be in format YYYY-YYYY (e.g. 2023-2027)."); return false; }
+    if (cgpa.trim() && (isNaN(cgpa) || parseFloat(cgpa) < 0 || parseFloat(cgpa) > 10)) { setError("CGPA must be a number between 0 and 10."); return false; }
+    if (phone.trim() && !/^[0-9]{10}$/.test(phone.trim())) { setError("Phone number must be exactly 10 digits."); return false; }
+    if (personalEmail.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(personalEmail.trim())) { setError("Enter a valid personal email address."); return false; }
+    if (linkedin.trim() && !/^https?:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/.test(linkedin.trim())) { setError("Enter a valid LinkedIn URL (e.g. https://linkedin.com/in/yourname)."); return false; }
+    if (github.trim() && !/^https?:\/\/(www\.)?github\.com\/[\w-]+\/?$/.test(github.trim())) { setError("Enter a valid GitHub URL (e.g. https://github.com/yourusername)."); return false; }
+    return true;
+  };
+
+  const validateAlumniFields = () => {
+    const { jobTitle, phone, batch, department, linkedin, about } = formData;
+    if (!jobTitle.trim() && !phone.trim() && !batch.trim() && !department.trim() && !about.trim()) {
+      setError("Please fill in all the required Alumni details."); return false;
+    }
+    if (!jobTitle.trim()) { setError("Job Title is required."); return false; }
+    if (jobTitle.trim().length < 2) { setError("Job Title must be at least 2 characters."); return false; }
+    if (!phone.trim()) { setError("Phone Number is required."); return false; }
+    if (!/^[0-9]{10}$/.test(phone.trim())) { setError("Phone number must be exactly 10 digits (numbers only)."); return false; }
+    if (!batch.trim()) { setError("Batch (Graduation Year) is required."); return false; }
+    if (!/^[0-9]{4}$/.test(batch.trim())) { setError("Batch must be a valid 4-digit year (e.g. 2022)."); return false; }
+    if (parseInt(batch) < 1980 || parseInt(batch) > new Date().getFullYear()) { setError(`Batch year must be between 1980 and ${new Date().getFullYear()}.`); return false; }
+    if (!department.trim()) { setError("Department is required."); return false; }
+    if (department.trim().length < 2) { setError("Department must be at least 2 characters."); return false; }
+    if (linkedin.trim() && !/^https?:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/.test(linkedin.trim())) {
+      setError("Enter a valid LinkedIn URL (e.g. https://linkedin.com/in/yourname)."); return false;
+    }
+    if (!about.trim()) { setError("About is required."); return false; }
+    if (about.trim().length < 10) { setError("About must be at least 10 characters."); return false; }
+    return true;
+  };
+
+  const submitForm = async () => {
+    const { role, batch } = formData;
     if (!role) {
       setError("Please select your role.");
       return;
     }
-    if (role === "Student" && !batch) {
-      setError("Please enter your batch (e.g., 2023-2027).");
-      return;
-    }
+    if (role === "Faculty" && !validateFacultyFields()) return;
+    if (role === "Student" && !validateStudentFields()) return;
+    if (role === "Alumni" && !validateAlumniFields()) return;
 
     try {
       const endpointMap = {
@@ -228,7 +316,7 @@ const Signup = () => {
                 marginBottom: "20px",
               }}
             >
-              Step {step} of 2
+              Step {step} of {formData.role === "Alumni" || formData.role === "Student" || formData.role === "Faculty" || step === 3 ? 3 : 2}
             </p>
 
             <form onSubmit={handleSubmit}>
@@ -368,17 +456,11 @@ const Signup = () => {
                 </>
               )}
 
-              {/* 🔹 STEP 2 */}
+              {/* 🔹 STEP 2 - Role Selection */}
               {step === 2 && (
                 <>
-
                   <label style={labelStyle}>Register As</label>
-                  <select
-                    name="role"
-                    value={formData.role}
-                    onChange={handleChange}
-                    style={selectStyle}
-                  >
+                  <select name="role" value={formData.role} onChange={handleChange} style={selectStyle}>
                     <option value="">Select Role</option>
                     <option value="Faculty">Faculty</option>
                     <option value="Alumni">Alumni</option>
@@ -386,89 +468,344 @@ const Signup = () => {
                   </select>
 
                   {formData.role === "Student" && (
-                    <div style={{ marginTop: "20px" }}>
-                      <label style={labelStyle}>
-                        Batch (e.g., 2023-2027)
-                      </label>
-                      <input
-                        type="text"
-                        name="batch"
-                        value={formData.batch}
-                        onChange={handleChange}
-                        placeholder="Enter your batch"
-                        style={inputStyle}
-                      />
-                    </div>
+                    <p style={{ marginTop: "12px", fontSize: "13px", color: "#6b7280" }}>
+                      ℹ️ Next step: Fill in your student profile details.
+                    </p>
                   )}
 
-                  <div
-                    style={{
-                      display: "flex",
-                      gap: "12px",
-                      marginTop: "30px",
-                    }}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setStep(1)}
-                      style={{
-                        flex: 1,
-                        padding: "14px",
-                        borderRadius: "12px",
-                        border: "2px solid #1B3A52",
-                        background: "white",
-                        fontWeight: "600",
-                        cursor: "pointer",
-                      }}
-                    >
+                  {formData.role === "Alumni" && (
+                    <p style={{ marginTop: "12px", fontSize: "13px", color: "#6b7280" }}>
+                      ℹ️ Next step: Fill in your Alumni profile details.
+                    </p>
+                  )}
+
+                  {formData.role === "Faculty" && (
+                    <p style={{ marginTop: "12px", fontSize: "13px", color: "#6b7280" }}>
+                      ℹ️ Next step: Fill in your Faculty profile details.
+                    </p>
+                  )}
+
+                  <div style={{ display: "flex", gap: "12px", marginTop: "30px" }}>
+                    <button type="button" onClick={() => setStep(1)}
+                      style={{ flex: 1, padding: "14px", borderRadius: "12px", border: "2px solid #1B3A52", background: "white", fontWeight: "600", cursor: "pointer" }}>
                       Back
                     </button>
-
-                    <button
-                      type="submit"
-                      style={{
-                        flex: 2,
-                        padding: "14px",
-                        borderRadius: "12px",
-                        border: "none",
-                        backgroundColor: "#1B3A52",
-                        color: "white",
-                        fontWeight: "600",
-                        cursor: "pointer",
-                      }}
-                    >
-                      Create Account
+                    <button type="button" onClick={handleRoleNext}
+                      style={{ flex: 2, padding: "14px", borderRadius: "12px", border: "none", backgroundColor: "#1B3A52", color: "white", fontWeight: "600", cursor: "pointer" }}>
+                      {formData.role === "Alumni" || formData.role === "Student" || formData.role === "Faculty" ? "Next" : "Create Account"}
                     </button>
                   </div>
 
-                  {/* Already have account */}
-                  <div
-                    style={{
-                      textAlign: "center",
-                      background: "#f8fafc",
-                      padding: "18px",
-                      borderRadius: "14px",
-                      border: "1px solid #e2e8f0",
-                      marginTop: "24px",
-                    }}
-                  >
-                    <p style={{ marginBottom: "10px", fontWeight: 500 }}>
-                      Already have an account?
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => navigate("/login")}
-                      style={{
-                        background: "transparent",
-                        color: "#1B3A52",
-                        border: "2px solid #1B3A52",
-                        padding: "10px 26px",
-                        borderRadius: "10px",
-                        fontWeight: "600",
-                        cursor: "pointer",
-                      }}
-                    >
+                  <div style={{ textAlign: "center", background: "#f8fafc", padding: "18px", borderRadius: "14px", border: "1px solid #e2e8f0", marginTop: "24px" }}>
+                    <p style={{ marginBottom: "10px", fontWeight: 500 }}>Already have an account?</p>
+                    <button type="button" onClick={() => navigate("/login")}
+                      style={{ background: "transparent", color: "#1B3A52", border: "2px solid #1B3A52", padding: "10px 26px", borderRadius: "10px", fontWeight: "600", cursor: "pointer" }}>
                       Login to Your Account
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* 🔹 STEP 3 - Faculty Details */}
+              {step === 3 && formData.role === "Faculty" && (
+                <>
+                  <p style={{ color: "#6b7280", fontSize: "13.5px", marginBottom: "20px" }}>Fill in your faculty profile details (you can update these later).</p>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }}>
+                    <div>
+                      <label style={labelStyle}>Department <span style={{ color: "#ef4444" }}>*</span></label>
+                      <select name="department" value={formData.department} onChange={handleChange} style={selectStyle}>
+                        <option value="">Select Department</option>
+                        {["CSE","EEE","ECE","CIVIL","MECH","IT","AIDS"].map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Designation <span style={{ color: "#ef4444" }}>*</span></label>
+                      <select name="designation" value={formData.designation} onChange={handleChange} style={selectStyle}>
+                        <option value="">Select Designation</option>
+                        {["Assistant Professor","Associate Professor","Professor","Head of Department","Dean"].map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Experience</label>
+                      <input type="text" name="experience" value={formData.experience} onChange={handleChange} placeholder="e.g. 5 years" style={inputStyle} />
+                      {formData.experience && !/^\d+\s*(years?)?$/i.test(formData.experience.trim()) && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ e.g. 5 or 5 years</p>
+                      )}
+                      {formData.experience && /^\d+\s*(years?)?$/i.test(formData.experience.trim()) && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Specialization</label>
+                      <input type="text" name="specialization" value={formData.specialization} onChange={handleChange} placeholder="e.g. Machine Learning, VLSI" style={inputStyle} />
+                      {formData.specialization && formData.specialization.trim().length < 3 && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ Min 3 characters required</p>
+                      )}
+                      {formData.specialization && formData.specialization.trim().length >= 3 && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Monitoring Class</label>
+                      <select name="monitoringClass" value={formData.monitoringClass} onChange={handleChange} style={selectStyle}>
+                        <option value="">Select Class</option>
+                        {["First Year","Second Year","Third Year","Fourth Year"].map((label) => (
+                              <option key={label} value={label}>{label}</option>
+                            ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Monitoring Section</label>
+                      <input type="text" name="monitoringSection" value={formData.monitoringSection}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^a-zA-Z]/g, "").slice(0, 1).toUpperCase();
+                          setFormData((prev) => ({ ...prev, monitoringSection: val }));
+                          setError("");
+                        }}
+                        placeholder="e.g. A" style={inputStyle} />
+                      {formData.monitoringSection && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Section: {formData.monitoringSection}</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Phone Number</label>
+                      <input type="text" name="phone" value={formData.phone}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 10);
+                          setFormData((prev) => ({ ...prev, phone: val }));
+                          setError("");
+                        }}
+                        placeholder="e.g. 9876543210" style={inputStyle} />
+                      {formData.phone && formData.phone.length < 10 && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>{10 - formData.phone.length} more digit{10 - formData.phone.length !== 1 ? "s" : ""} required</p>
+                      )}
+                      {formData.phone.length === 10 && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid phone number</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>LinkedIn URL</label>
+                      <input type="text" name="linkedin" value={formData.linkedin} onChange={handleChange} placeholder="https://linkedin.com/in/yourprofile" style={inputStyle} />
+                      {formData.linkedin && !/^https?:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/.test(formData.linkedin.trim()) && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ Enter a valid LinkedIn URL</p>
+                      )}
+                      {formData.linkedin && /^https?:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/.test(formData.linkedin.trim()) && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "12px", marginTop: "28px" }}>
+                    <button type="button" onClick={() => setStep(2)}
+                      style={{ flex: 1, padding: "14px", borderRadius: "12px", border: "2px solid #1B3A52", background: "white", fontWeight: "600", cursor: "pointer" }}>
+                      Back
+                    </button>
+                    <button type="submit"
+                      style={{ flex: 2, padding: "14px", borderRadius: "12px", border: "none", backgroundColor: "#1B3A52", color: "white", fontWeight: "600", cursor: "pointer" }}>
+                      Create Account
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* 🔹 STEP 3 - Student Details */}
+              {step === 3 && formData.role === "Student" && (
+                <>
+                  <p style={{ color: "#6b7280", fontSize: "13.5px", marginBottom: "20px" }}>Fill in your student profile details (you can update these later).</p>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }}>
+                    <div>
+                      <label style={labelStyle}>Register Number <span style={{ color: "#ef4444" }}>*</span></label>
+                      <input type="text" name="registerNumber" value={formData.registerNumber} onChange={handleChange} placeholder="e.g. 2023CSE001" style={inputStyle} />
+                      {formData.registerNumber && formData.registerNumber.trim().length < 5 && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ Min 5 characters required</p>
+                      )}
+                      {formData.registerNumber.trim().length >= 5 && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Department <span style={{ color: "#ef4444" }}>*</span></label>
+                      <select name="department" value={formData.department} onChange={handleChange} style={selectStyle}>
+                        <option value="">Select Department</option>
+                        {["CSE","EEE","ECE","CIVIL","MECH","IT","AIDS"].map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Year <span style={{ color: "#ef4444" }}>*</span></label>
+                      <select name="year" value={formData.year} onChange={handleChange} style={selectStyle}>
+                        <option value="">Select Year</option>
+                        {["1st Year","2nd Year","3rd Year","4th Year"].map((y) => (
+                          <option key={y} value={y}>{y}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Section</label>
+                      <input type="text" name="section" value={formData.section} onChange={handleChange} placeholder="e.g. A, B, C" style={inputStyle} />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Batch <span style={{ color: "#ef4444" }}>*</span></label>
+                      <input type="text" name="batch" value={formData.batch} onChange={handleChange} placeholder="e.g. 2023-2027" style={inputStyle} />
+                      {formData.batch && !/^\d{4}-\d{4}$/.test(formData.batch.trim()) && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ Format must be YYYY-YYYY</p>
+                      )}
+                      {/^\d{4}-\d{4}$/.test(formData.batch.trim()) && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>CGPA</label>
+                      <input type="text" name="cgpa" value={formData.cgpa} onChange={handleChange} placeholder="e.g. 8.5" style={inputStyle} />
+                      {formData.cgpa && (isNaN(formData.cgpa) || parseFloat(formData.cgpa) < 0 || parseFloat(formData.cgpa) > 10) && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ Must be between 0 and 10</p>
+                      )}
+                      {formData.cgpa && !isNaN(formData.cgpa) && parseFloat(formData.cgpa) >= 0 && parseFloat(formData.cgpa) <= 10 && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Phone Number</label>
+                      <input type="text" name="phone" value={formData.phone}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 10);
+                          setFormData((prev) => ({ ...prev, phone: val }));
+                          setError("");
+                        }}
+                        placeholder="e.g. 9876543210" style={inputStyle} />
+                      {formData.phone && formData.phone.length < 10 && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>{10 - formData.phone.length} more digit{10 - formData.phone.length !== 1 ? "s" : ""} required</p>
+                      )}
+                      {formData.phone.length === 10 && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid phone number</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Personal Email</label>
+                      <input type="email" name="personalEmail" value={formData.personalEmail} onChange={handleChange} placeholder="e.g. name@gmail.com" style={inputStyle} />
+                      {formData.personalEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.personalEmail.trim()) && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ Enter a valid email address</p>
+                      )}
+                      {formData.personalEmail && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.personalEmail.trim()) && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: "18px" }}>
+                    <label style={labelStyle}>LinkedIn URL</label>
+                    <input type="text" name="linkedin" value={formData.linkedin} onChange={handleChange} placeholder="https://linkedin.com/in/yourprofile" style={inputStyle} />
+                    {formData.linkedin && !/^https?:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/.test(formData.linkedin.trim()) && (
+                      <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ Enter a valid LinkedIn URL</p>
+                    )}
+                    {formData.linkedin && /^https?:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/.test(formData.linkedin.trim()) && (
+                      <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                    )}
+                  </div>
+
+                  <div style={{ marginTop: "18px" }}>
+                    <label style={labelStyle}>GitHub URL</label>
+                    <input type="text" name="github" value={formData.github} onChange={handleChange} placeholder="https://github.com/yourusername" style={inputStyle} />
+                    {formData.github && !/^https?:\/\/(www\.)?github\.com\/[\w-]+\/?$/.test(formData.github.trim()) && (
+                      <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>✗ Enter a valid GitHub URL</p>
+                    )}
+                    {formData.github && /^https?:\/\/(www\.)?github\.com\/[\w-]+\/?$/.test(formData.github.trim()) && (
+                      <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid</p>
+                    )}
+                  </div>
+
+                  <div style={{ marginTop: "18px" }}>
+                    <label style={labelStyle}>Skills <span style={{ fontWeight: 400, color: "#9CA3AF" }}>(optional, comma-separated)</span></label>
+                    <input type="text" name="skills" value={formData.skills} onChange={handleChange} placeholder="e.g. React, Java, Python" style={inputStyle} />
+                  </div>
+
+                  <div style={{ display: "flex", gap: "12px", marginTop: "28px" }}>
+                    <button type="button" onClick={() => setStep(2)}
+                      style={{ flex: 1, padding: "14px", borderRadius: "12px", border: "2px solid #1B3A52", background: "white", fontWeight: "600", cursor: "pointer" }}>
+                      Back
+                    </button>
+                    <button type="submit"
+                      style={{ flex: 2, padding: "14px", borderRadius: "12px", border: "none", backgroundColor: "#1B3A52", color: "white", fontWeight: "600", cursor: "pointer" }}>
+                      Create Account
+                    </button>
+                  </div>
+                </>
+              )}
+
+              {/* 🔹 STEP 3 - Alumni Details */}
+              {step === 3 && formData.role === "Alumni" && (
+                <>
+                  <p style={{ color: "#6b7280", fontSize: "13.5px", marginBottom: "20px" }}>Fill in your Alumni profile details (you can update these later).</p>
+
+                  <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "18px" }}>
+                    <div>
+                      <label style={labelStyle}>Job Title</label>
+                      <input type="text" name="jobTitle" value={formData.jobTitle} onChange={handleChange} placeholder="e.g. Software Engineer" style={inputStyle} />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Phone Number</label>
+                      <input type="text" name="phone" value={formData.phone}
+                        onChange={(e) => {
+                          const val = e.target.value.replace(/[^0-9]/g, "").slice(0, 10);
+                          setFormData((prev) => ({ ...prev, phone: val }));
+                          setError("");
+                        }}
+                        placeholder="e.g. 9876543210" style={inputStyle} />
+                      {formData.phone && formData.phone.length < 10 && (
+                        <p style={{ fontSize: "12px", color: "#ef4444", marginTop: "4px" }}>
+                          {10 - formData.phone.length} more digit{10 - formData.phone.length !== 1 ? "s" : ""} required
+                        </p>
+                      )}
+                      {formData.phone.length === 10 && (
+                        <p style={{ fontSize: "12px", color: "green", marginTop: "4px" }}>✓ Valid phone number</p>
+                      )}
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Batch (Graduation Year)</label>
+                      <input type="text" name="batch" value={formData.batch} onChange={handleChange} placeholder="e.g. 2022" style={inputStyle} />
+                    </div>
+                    <div>
+                      <label style={labelStyle}>Department</label>
+                      <select name="department" value={formData.department} onChange={handleChange} style={selectStyle}>
+                        <option value="">Select Department</option>
+                        {["CSE","EEE","ECE","CIVIL","MECH","IT","AIDS"].map((d) => (
+                          <option key={d} value={d}>{d}</option>
+                        ))}
+                      </select>
+                    </div>
+                  </div>
+
+                  <div style={{ marginTop: "18px" }}>
+                    <label style={labelStyle}>LinkedIn URL</label>
+                    <input type="text" name="linkedin" value={formData.linkedin} onChange={handleChange} placeholder="https://linkedin.com/in/yourprofile" style={inputStyle} />
+                  </div>
+
+                  <div style={{ marginTop: "18px" }}>
+                    <label style={labelStyle}>About</label>
+                    <textarea name="about" value={formData.about} onChange={handleChange} placeholder="Brief bio about yourself..." rows={3}
+                      style={{ ...inputStyle, height: "auto", padding: "12px 14px", resize: "vertical" }} />
+                  </div>
+
+                  <div style={{ marginTop: "18px" }}>
+                    <label style={labelStyle}>Skills <span style={{ fontWeight: 400, color: "#9CA3AF" }}>(optional, comma-separated)</span></label>
+                    <input type="text" name="skills" value={formData.skills} onChange={handleChange} placeholder="e.g. React, Java, Machine Learning" style={inputStyle} />
+                  </div>
+
+                  <div style={{ display: "flex", gap: "12px", marginTop: "28px" }}>
+                    <button type="button" onClick={() => setStep(2)}
+                      style={{ flex: 1, padding: "14px", borderRadius: "12px", border: "2px solid #1B3A52", background: "white", fontWeight: "600", cursor: "pointer" }}>
+                      Back
+                    </button>
+                    <button type="submit"
+                      style={{ flex: 2, padding: "14px", borderRadius: "12px", border: "none", backgroundColor: "#1B3A52", color: "white", fontWeight: "600", cursor: "pointer" }}>
+                      Create Account
                     </button>
                   </div>
                 </>

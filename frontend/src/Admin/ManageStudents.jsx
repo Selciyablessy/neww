@@ -18,8 +18,8 @@ const ManageStudents = () => {
 
   useEffect(() => {
     fetch("http://localhost:8080/api/student")
-      .then(res => res.json())
-      .then(data => setStudents(data))
+      .then(res => res.ok ? res.json() : [])
+      .then(data => setStudents(Array.isArray(data) ? data : []))
       .catch(err => console.error("Failed to fetch students:", err));
   }, []);
 

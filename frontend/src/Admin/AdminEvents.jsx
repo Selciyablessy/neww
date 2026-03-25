@@ -26,8 +26,8 @@ const AdminEvents = () => {
   useEffect(() => {
     setLoading(true);
     fetch("http://localhost:8080/api/events")
-      .then((r) => r.json())
-      .then(setEvents)
+      .then((r) => r.ok ? r.json() : [])
+      .then(data => setEvents(Array.isArray(data) ? data : []))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);

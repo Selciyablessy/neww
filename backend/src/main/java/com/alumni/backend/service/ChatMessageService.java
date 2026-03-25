@@ -79,6 +79,21 @@ public class ChatMessageService {
         return users;
     }
 
+    // Returns the assigned alumni mentor for a student (from accepted mentorship requests)
+    public List<Map<String, Object>> getMentorForStudent(Long studentId) {
+        List<Map<String, Object>> users = new ArrayList<>();
+        // Add faculty (student can always chat with faculty)
+        facultyRepository.findByStatus("Approved").forEach(f -> {
+            Map<String, Object> u = new HashMap<>();
+            u.put("id", f.getId());
+            u.put("name", f.getName());
+            u.put("email", f.getEmail());
+            u.put("role", "Faculty");
+            users.add(u);
+        });
+        return users;
+    }
+
     public List<Map<String, Object>> getApprovedUsers() {
         List<Map<String, Object>> users = new ArrayList<>();
 

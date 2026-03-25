@@ -12,12 +12,18 @@ const AlumniInbox = () => {
   const { theme, toggleTheme, colors: themeColors, themeError } = useTheme();
   const [showLogout, setShowLogout] = useState(false);
 
+  // read ?connectWith=id from URL
+  const connectWithId = new URLSearchParams(location.search).get("connectWith");
+  const connectWithRole = new URLSearchParams(location.search).get("role") || "Faculty";
+
   // Connect requests
   const [pendingRequests, setPendingRequests] = useState([]);
-  const [facultyMap, setFacultyMap] = useState({}); // facultyId -> faculty info
+  const [facultyMap, setFacultyMap] = useState({});
+  const [studentMap, setStudentMap] = useState({}); // studentId -> student info
 
   // Accepted conversations
   const [acceptedFaculty, setAcceptedFaculty] = useState([]);
+  const [mentorStudents, setMentorStudents] = useState([]); // students with accepted mentorship
   const [selectedUser, setSelectedUser] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
@@ -26,15 +32,46 @@ const AlumniInbox = () => {
 
   const alumni = JSON.parse(localStorage.getItem("user") || "{}");
 
-  // Fetch all faculty for name lookup
+  // Fetch all faculty for name lookup + accepted mentorship students
   useEffect(() => {
     window.scrollTo(0, 0);
+    // Load faculty
     fetch("http://localhost:8080/api/chat/staff-users")
-      .then((r) => r.json())
-      .then((list) => {
+      .then((r) => r.ok ? r.json() : [])
+      .then((list) => { if (!Array.isArray(list)) return;
         const map = {};
         list.forEach((f) => { map[f.id] = f; });
         setFacultyMap(map);
+        if (connectWithId && connectWithRole === "Faculty") {
+          const target = list.find((f) => String(f.id) === String(connectWithId));
+          if (target) setSelectedUser({ ...target, chatRole: "Faculty" });
+        }
+      })
+      .catch(console.error);
+
+    // Load accepted mentorship students
+    if (!alumni.id) return;
+    fetch(`http://localhost:8080/api/mentorship/alumni/${alumni.id}`)
+      .then((r) => r.ok ? r.json() : [])
+      .then((reqs) => {
+        const accepted = Array.isArray(reqs) ? reqs.filter(r => r.status === "Accepted") : [];
+        setMentorStudents(accepted);
+        // Build student map by fetching student info
+        const studentIds = [...new Set(accepted.map(r => r.studentId).filter(Boolean))];
+        return Promise.all(studentIds.map(id =>
+          fetch(`http://localhost:8080/api/student/${id}`).then(r => r.ok ? r.json() : null)
+        ));
+      })
+      .then((students) => {
+        const map = {};
+        students.forEach(s => { if (s) map[s.id] = s; });
+        setStudentMap(map);
+        // Auto-select student if connectWith param is a student
+        if (connectWithId && connectWithRole === "Student") {
+          const s = students.find(s => s && String(s.id) === String(connectWithId));
+          if (s) setSelectedUser({ ...s, chatRole: "Student" });
+          else setSelectedUser({ id: Number(connectWithId), name: "Student", email: "", chatRole: "Student" });
+        }
       })
       .catch(console.error);
   }, []);
@@ -44,14 +81,14 @@ const AlumniInbox = () => {
     if (!alumni.id) return;
     const fetchRequests = () => {
       fetch(`http://localhost:8080/api/connect/pending?alumniId=${alumni.id}`)
-        .then((r) => r.json())
-        .then(setPendingRequests)
+        .then((r) => r.ok ? r.json() : [])
+        .then(d => setPendingRequests(Array.isArray(d) ? d : []))
         .catch(console.error);
 
       // Fetch all connect requests to find accepted ones
       fetch(`http://localhost:8080/api/connect/accepted?alumniId=${alumni.id}`)
-        .then((r) => r.json())
-        .then((list) => {
+        .then((r) => r.ok ? r.json() : [])
+        .then((list) => { if (!Array.isArray(list)) return;
           setAcceptedFaculty(list.map((r) => r.facultyId));
         })
         .catch(console.error);
@@ -74,15 +111,19 @@ const AlumniInbox = () => {
   }, [messages]);
 
   const fetchMessages = () => {
-    fetch(`http://localhost:8080/api/chat/faculty-conversation?facultyId=${selectedUser.id}&userId=${alumni.id}&userRole=Alumni`)
-      .then((r) => r.json())
-      .then(setMessages)
+    if (!selectedUser) return;
+    const url = selectedUser.chatRole === "Student"
+      ? `http://localhost:8080/api/chat/alumni-conversation?alumniId=${alumni.id}&userId=${selectedUser.id}&userRole=Student`
+      : `http://localhost:8080/api/chat/faculty-conversation?facultyId=${selectedUser.id}&userId=${alumni.id}&userRole=Alumni`;
+    fetch(url)
+      .then((r) => r.ok ? r.json() : [])
+      .then(d => setMessages(Array.isArray(d) ? d : []))
       .catch(console.error);
   };
 
   const handleAccept = (requestId, facultyId) => {
     fetch(`http://localhost:8080/api/connect/${requestId}/accept`, { method: "PATCH" })
-      .then((r) => r.json())
+      .then((r) => r.ok ? r.json() : null)
       .then(() => {
         setPendingRequests((prev) => prev.filter((r) => r.id !== requestId));
         setAcceptedFaculty((prev) => [...prev, facultyId]);
@@ -98,16 +139,13 @@ const AlumniInbox = () => {
 
   const sendMessage = async () => {
     if (!input.trim() || !selectedUser) return;
+    const body = selectedUser.chatRole === "Student"
+      ? { alumniId: alumni.id, userId: selectedUser.id, userRole: "Student", message: input.trim(), senderType: "Alumni" }
+      : { facultyId: selectedUser.id, userId: alumni.id, userRole: "Alumni", message: input.trim(), senderType: "Alumni" };
     await fetch("http://localhost:8080/api/chat/send", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        facultyId: selectedUser.id,
-        userId: alumni.id,
-        userRole: "Alumni",
-        message: input.trim(),
-        senderType: "Alumni",
-      }),
+      body: JSON.stringify(body),
     });
     setInput("");
     fetchMessages();
@@ -124,6 +162,12 @@ const AlumniInbox = () => {
       u.name.toLowerCase().includes(search.toLowerCase()) ||
       u.email.toLowerCase().includes(search.toLowerCase())
     );
+
+  const mentorStudentList = mentorStudents
+    .map(req => studentMap[req.studentId])
+    .filter(Boolean)
+    .filter((u, i, arr) => arr.findIndex(x => x.id === u.id) === i) // dedupe
+    .filter((u) => u.name.toLowerCase().includes(search.toLowerCase()));
 
   const navLinks = [
     { label: "Dashboard", path: "/alumni-dashboard" },
@@ -236,14 +280,43 @@ const AlumniInbox = () => {
           </div>
 
           <div style={{ overflowY: "auto", flex: 1 }}>
-            {acceptedList.length === 0 ? (
+            {/* Mentorship Students */}
+            {mentorStudentList.length > 0 && (
+              <>
+                <p style={{ margin: 0, padding: "10px 16px 6px", fontSize: "11px", fontWeight: "700", color: "#10B981", textTransform: "uppercase", letterSpacing: "0.5px", background: themeColors.bg }}>My Mentees</p>
+                {mentorStudentList.map((u) => {
+                  const isSelected = selectedUser?.id === u.id && selectedUser?.chatRole === "Student";
+                  return (
+                    <div key={`student-${u.id}`} onClick={() => setSelectedUser({ ...u, chatRole: "Student" })}
+                      style={{ padding: "12px 16px", cursor: "pointer", borderBottom: `1px solid ${themeColors.border}`, background: isSelected ? (theme === "dark" ? "#1a2a3a" : "#F0FDF4") : themeColors.card, borderLeft: isSelected ? "3px solid #10B981" : "3px solid transparent" }}>
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#10B98120", color: "#10B981", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "14px", flexShrink: 0 }}>
+                          {u.name.charAt(0).toUpperCase()}
+                        </div>
+                        <div style={{ minWidth: 0 }}>
+                          <p style={{ margin: 0, fontWeight: "600", fontSize: "13px", color: themeColors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
+                          <p style={{ margin: 0, fontSize: "11px", color: themeColors.textSecondary }}>Mentee · {u.department || ""}</p>
+                        </div>
+                        <span style={{ marginLeft: "auto", padding: "2px 7px", borderRadius: "10px", fontSize: "10px", fontWeight: "600", background: "#10B98120", color: "#10B981", flexShrink: 0 }}>Student</span>
+                      </div>
+                    </div>
+                  );
+                })}
+              </>
+            )}
+
+            {/* Faculty connections */}
+            {acceptedList.length > 0 && (
+              <p style={{ margin: 0, padding: "10px 16px 6px", fontSize: "11px", fontWeight: "700", color: "#1D546D", textTransform: "uppercase", letterSpacing: "0.5px", background: themeColors.bg }}>Faculty</p>
+            )}
+            {acceptedList.length === 0 && mentorStudentList.length === 0 ? (
               <p style={{ padding: "20px", textAlign: "center", color: themeColors.textSecondary, fontSize: "13px" }}>
                 {acceptedFaculty.length === 0 ? "No accepted connections yet." : "No results."}
               </p>
             ) : acceptedList.map((u) => {
-              const isSelected = selectedUser?.id === u.id;
+              const isSelected = selectedUser?.id === u.id && selectedUser?.chatRole !== "Student";
               return (
-                <div key={u.id} onClick={() => setSelectedUser(u)}
+                <div key={u.id} onClick={() => setSelectedUser({ ...u, chatRole: "Faculty" })}
                   style={{ padding: "14px 16px", cursor: "pointer", borderBottom: `1px solid ${themeColors.border}`, background: isSelected ? (theme === "dark" ? "#1a2a3a" : "#EFF6FF") : themeColors.card, borderLeft: isSelected ? "3px solid #1D546D" : "3px solid transparent" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
                     <div style={{ width: "38px", height: "38px", borderRadius: "50%", background: "#1D546D20", color: "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "15px", flexShrink: 0 }}>
@@ -278,12 +351,14 @@ const AlumniInbox = () => {
           ) : (
             <>
               <div style={{ padding: "14px 20px", background: themeColors.card, borderBottom: `1px solid ${themeColors.border}`, display: "flex", alignItems: "center", gap: "12px" }}>
-                <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: "#1D546D20", color: "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
+                <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: selectedUser.chatRole === "Student" ? "#10B98120" : "#1D546D20", color: selectedUser.chatRole === "Student" ? "#10B981" : "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
                   {selectedUser.name.charAt(0).toUpperCase()}
                 </div>
                 <div>
                   <p style={{ margin: 0, fontWeight: "600", fontSize: "15px", color: themeColors.textPrimary }}>{selectedUser.name}</p>
-                  <p style={{ margin: 0, fontSize: "12px", color: themeColors.textSecondary }}>{selectedUser.email} · Faculty</p>
+                  <p style={{ margin: 0, fontSize: "12px", color: themeColors.textSecondary }}>
+                    {selectedUser.email || selectedUser.department || ""} · {selectedUser.chatRole === "Student" ? "Mentee" : "Faculty"}
+                  </p>
                 </div>
               </div>
 

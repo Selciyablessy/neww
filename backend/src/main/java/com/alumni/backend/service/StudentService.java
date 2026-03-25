@@ -36,6 +36,10 @@ public class StudentService {
 
     public List<Student> getAll() { return studentRepository.findAll(); }
 
+    public Student getById(Long id) {
+        return studentRepository.findById(id).orElseThrow(() -> new RuntimeException("Student not found"));
+    }
+
     public List<Student> getByStatus(String status) { return studentRepository.findByStatus(status); }
 
     public Student update(Long id, Student updated) {
@@ -74,6 +78,22 @@ public class StudentService {
         student.setStatus("Rejected");
         student.setRejectionReason(reason);
         return studentRepository.save(student);
+    }
+
+    public List<Student> getByDepartment(String dept) { return studentRepository.findByDepartment(dept); }
+
+    public Student assignMentor(Long studentId, Long mentorId, String mentorName) {
+        Student student = studentRepository.findById(studentId).orElseThrow(() -> new RuntimeException("Student not found"));
+        student.setMentorId(mentorId);
+        student.setMentorName(mentorName);
+        return studentRepository.save(student);
+    }
+
+    public void removeMentor(Long studentId) {
+        Student student = studentRepository.findById(studentId).orElseThrow(() -> new RuntimeException("Student not found"));
+        student.setMentorId(null);
+        student.setMentorName(null);
+        studentRepository.save(student);
     }
 
     public void delete(Long id) { studentRepository.deleteById(id); }

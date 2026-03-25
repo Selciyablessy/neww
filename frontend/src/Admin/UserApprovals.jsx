@@ -21,12 +21,14 @@ const UserApprovals = () => {
   useEffect(() => {
     const fetchAll = async () => {
       try {
+        const safeJson = (r) => r.ok ? r.json() : Promise.resolve([]);
+
         const [aRes, fRes, sRes] = await Promise.all([
           fetch("http://localhost:8080/api/alumni/status/Pending"),
           fetch("http://localhost:8080/api/faculty/status/Pending"),
           fetch("http://localhost:8080/api/student/status/Pending"),
         ]);
-        const [a, f, s] = await Promise.all([aRes.json(), fRes.json(), sRes.json()]);
+        const [a, f, s] = await Promise.all([safeJson(aRes), safeJson(fRes), safeJson(sRes)]);
         setPendingUsers([...a, ...f, ...s]);
 
         const [aRes2, fRes2, sRes2] = await Promise.all([
@@ -34,7 +36,7 @@ const UserApprovals = () => {
           fetch("http://localhost:8080/api/faculty/status/Approved"),
           fetch("http://localhost:8080/api/student/status/Approved"),
         ]);
-        const [a2, f2, s2] = await Promise.all([aRes2.json(), fRes2.json(), sRes2.json()]);
+        const [a2, f2, s2] = await Promise.all([safeJson(aRes2), safeJson(fRes2), safeJson(sRes2)]);
         setApprovedUsers([...a2, ...f2, ...s2]);
 
         const [aRes3, fRes3, sRes3] = await Promise.all([
@@ -42,7 +44,7 @@ const UserApprovals = () => {
           fetch("http://localhost:8080/api/faculty/status/Rejected"),
           fetch("http://localhost:8080/api/student/status/Rejected"),
         ]);
-        const [a3, f3, s3] = await Promise.all([aRes3.json(), fRes3.json(), sRes3.json()]);
+        const [a3, f3, s3] = await Promise.all([safeJson(aRes3), safeJson(fRes3), safeJson(sRes3)]);
         setRejectedUsers([...a3, ...f3, ...s3]);
       } catch (err) { console.error(err); }
     };

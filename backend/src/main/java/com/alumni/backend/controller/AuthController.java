@@ -64,4 +64,18 @@ public class AuthController {
         try { return ResponseEntity.ok(adminAuthService.updateTheme(id, body.get("theme"))); }
         catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
     }
+
+    @PutMapping("/admin/{id}/profile")
+    public ResponseEntity<?> updateAdminProfile(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
+        try { return ResponseEntity.ok(adminAuthService.updateProfile(id, body.get("name"), body.get("email"))); }
+        catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+    }
+
+    @PutMapping("/admin/{id}/password")
+    public ResponseEntity<?> changeAdminPassword(@PathVariable Long id, @RequestBody java.util.Map<String, String> body) {
+        try {
+            adminAuthService.changePassword(id, body.get("currentPassword"), body.get("newPassword"));
+            return ResponseEntity.ok("Password updated successfully");
+        } catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+    }
 }

@@ -18,7 +18,7 @@ const ManageAlumni = () => {
 
   useEffect(() => {
     fetch("http://localhost:8080/api/alumni")
-      .then(res => res.json())
+      .then(res => res.ok ? res.json() : [])
       .then(data => setAlumni(data))
       .catch(err => console.error("Failed to fetch alumni:", err));
   }, []);

@@ -36,4 +36,6 @@ public class Event {
     private String status;
 
     private Long createdByFacultyId;
+
+    private Long createdByAlumniId;
 }

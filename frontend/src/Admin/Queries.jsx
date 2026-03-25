@@ -22,8 +22,8 @@ const Queries = () => {
   useEffect(() => {
     window.scrollTo(0, 0);
     fetch("http://localhost:8080/api/contact/all")
-      .then((res) => res.json())
-      .then((data) => setQueries(data))
+      .then((res) => res.ok ? res.json() : [])
+      .then((data) => setQueries(Array.isArray(data) ? data : []))
       .catch((err) => console.error("Failed to fetch queries:", err));
   }, []);
 
