@@ -1,14 +1,14 @@
 import React, { useState } from "react";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { ThemeProvider } from "./context/ThemeContext";
 
 // Layout
 import Layout from "./components/Layout";
+import ChatWidget from "./components/ChatWidget";
 
 // 🔹 Landing Pages
 import LandingPage from "./landing/LandingPage";
 import About from "./landing/About";
-import Contact from "./landing/Contact";
 
 // 🔹 Auth
 import Login from "./Login-signup/Login";
@@ -17,6 +17,7 @@ import Signup from "./Login-signup/Signup";
 // ================= ALUMNI =================
 import Dashboard from "./Alumni/Dashboard";
 import AlumniInbox from "./Alumni/Inbox";
+import AlumniNotifications from "./Alumni/AlumniNotifications";
 import Profile from "./Alumni/Profile";
 import CareerTimeline from "./Alumni/CareerTimeline";
 import Mentorship from "./Alumni/Mentorship";
@@ -49,6 +50,7 @@ import Reports from "./Faculty/Reports";
 // ================= ADMIN =================
 import AdminDashboard from "./Admin/AdminDashboard";
 import AdminProfile from "./Admin/AdminProfile";
+import AdminNotifications from "./Admin/AdminNotifications";
 import ManageAlumni from "./Admin/ManageAlumni";
 import ManageFaculty from "./Admin/ManageFaculty";
 import ManageStudentsAdmin from "./Admin/ManageStudents";
@@ -69,6 +71,12 @@ import MyMentorship from "./Student/MyMentorship";
 import StudentNotifications from "./Student/StudentNotifications";
 import StudentInbox from "./Student/StudentInbox";
 
+const ConditionalChatWidget = () => {
+  const { pathname } = useLocation();
+  if (pathname === "/" || pathname === "/login" || pathname === "/register") return <ChatWidget />;
+  return null;
+};
+
 function App() {
   const [posts, setPosts] = useState([]);
   const [mentorSessions, setMentorSessions] = useState(2);
@@ -76,13 +84,13 @@ function App() {
   return (
     <ThemeProvider>
       <BrowserRouter>
+      <ConditionalChatWidget />
       <Routes>
         {/* 🔹 Default Route → Landing Page */}
         <Route path="/" element={<LandingPage />} />
 
         {/* 🔹 Landing Routes */}
         <Route path="/about" element={<About />} />
-        <Route path="/contact" element={<Contact />} />
 
         {/* 🔹 Auth Routes */}
         <Route path="/login" element={<Login />} />
@@ -120,11 +128,7 @@ function App() {
 
         <Route
           path="/alumni-badges"
-          element={
-            <Layout>
-              <Badges mentorSessions={mentorSessions} />
-            </Layout>
-          }
+          element={<Badges mentorSessions={mentorSessions} />}
         />
 
         <Route
@@ -141,6 +145,7 @@ function App() {
         <Route path="/directory" element={<AlumniDirectory />} />
         <Route path="/alumni/:id" element={<PublicAlumniProfile />} />
         <Route path="/alumni-inbox" element={<AlumniInbox />} />
+        <Route path="/alumni-notifications" element={<AlumniNotifications />} />
         <Route path="/alumni-internships" element={<AlumniInternships />} />
         <Route path="/alumni-workshops" element={<AlumniWorkshop />} />
 
@@ -154,12 +159,14 @@ function App() {
         <Route path="/mentorship" element={<MentorshipPanel />} />
         <Route path="/faculty-profile" element={<FacultyProfile />} />
         <Route path="/inbox" element={<Inbox />} />
+        <Route path="/faculty-inbox" element={<Inbox />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/reports" element={<Reports />} />
 
         {/* ================= ADMIN ROUTES ================= */}
         <Route path="/admin-dashboard" element={<AdminDashboard />} />
         <Route path="/admin-profile" element={<AdminProfile />} />
+        <Route path="/admin/notifications" element={<AdminNotifications />} />
         <Route path="/admin/manage-alumni" element={<ManageAlumni />} />
         <Route path="/admin/manage-faculty" element={<ManageFaculty />} />
         <Route path="/admin/manage-students" element={<ManageStudentsAdmin />} />

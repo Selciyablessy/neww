@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
+import { useNavigate } from "react-router-dom";
 import {
   Avatar, Card, CardContent, Typography, TextField,
   Button, IconButton, Divider, Menu, MenuItem, Badge
@@ -11,18 +10,13 @@ import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import ImageIcon from "@mui/icons-material/Image";
 import EditIcon from "@mui/icons-material/Edit";
 import DeleteIcon from "@mui/icons-material/Delete";
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
-import LogoutIcon from "@mui/icons-material/Logout";
-import logo from "../assets/gradlink-dark.png";
+import AlumniHeader from "./AlumniHeader";
 import "./Post.css";
 
 const Post = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
   const alumniId = loggedInUser.id;
-  const [showLogout, setShowLogout] = useState(false);
-  const [notifCount, setNotifCount] = useState(0);
   const [posts, setPosts] = useState([]);
   const [commentCounts, setCommentCounts] = useState({});
   const [content, setContent] = useState("");
@@ -37,10 +31,6 @@ const Post = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    fetch(`http://localhost:8080/api/notifications/${loggedInUser.id}/count`)
-      .then((r) => r.ok ? r.json() : { count: 0 })
-      .then((d) => setNotifCount(d.count || 0))
-      .catch(() => {});
     // fetch fresh profile to ensure correct user
     fetch(`http://localhost:8080/api/alumni/${loggedInUser.id}`)
       .then((r) => r.ok ? r.json() : null)
@@ -197,60 +187,9 @@ const Post = () => {
   const handleOpen = (e, post) => { setAnchorEl(e.currentTarget); setSelectedPost(post); };
   const handleClose = () => { setAnchorEl(null); setSelectedPost(null); };
 
-  const navItems = [
-    { label: "Dashboard", path: "/alumni-dashboard" },
-    { label: "Profile", path: "/alumni-profile" },
-    { label: "Career", path: "/alumni-career" },
-    { label: "Mentorship", path: "/alumni-mentorship" },
-    { label: "Posts", path: "/alumni-post" },
-    { label: "Directory", path: "/directory" },
-  ];
-
   return (
     <>
-      {/* LOGOUT MODAL */}
-      <AnimatePresence>
-        {showLogout && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: "fixed", inset: 0, background: "rgba(6,30,41,0.45)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }}
-              style={{ background: "#fff", padding: "28px 30px", borderRadius: "12px", width: "340px", textAlign: "center", boxShadow: "0 14px 35px rgba(6,30,41,0.15)", border: "1px solid #E5E7EB" }}>
-              <div style={{ width: "50px", height: "50px", borderRadius: "12px", background: "#F3F4F4", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", fontSize: "20px" }}>⎋</div>
-              <h3 style={{ color: "#041822", marginBottom: "6px", fontSize: "18px", fontWeight: "600" }}>Confirm Logout</h3>
-              <p style={{ fontSize: "13.5px", color: "#6B7280", marginBottom: "24px", lineHeight: "1.6" }}>You are about to logout from the Alumni Dashboard.</p>
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button onClick={() => setShowLogout(false)} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "1px solid #E5E7EB", background: "#fff", color: "#041822", fontWeight: "500", cursor: "pointer" }}>Cancel</button>
-                <button onClick={() => { localStorage.clear(); navigate("/login"); }} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", backgroundColor: "#1D546D", color: "white", fontWeight: "600", cursor: "pointer" }}>Logout</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* HEADER */}
-      <header style={{ background: "#041822", borderBottom: "1px solid #0a2535", position: "sticky", top: 0, zIndex: 1000 }}>
-        <div style={{ height: "64px", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 40px", boxSizing: "border-box" }}>
-          <img src={logo} alt="GradLink" style={{ height: "42px", objectFit: "contain", cursor: "pointer" }} onClick={() => navigate("/alumni-dashboard")} />
-          <div style={{ display: "flex", alignItems: "center", gap: "28px", fontSize: "14px", fontWeight: 500, marginLeft: "40px", flex: 1 }}>
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <span key={item.path} onClick={() => navigate(item.path)}
-                  style={{ cursor: "pointer", color: isActive ? "#5F9598" : "#E2E8F0", fontWeight: isActive ? 600 : 500, borderBottom: isActive ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: "4px", transition: "all 0.2s ease" }}>
-                  {item.label}
-                </span>
-              );
-            })}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-            <Badge badgeContent={notifCount || 0} color="error">
-              <NotificationsNoneIcon style={{ color: "#E2E8F0", fontSize: "24px", cursor: "pointer" }} onClick={() => { if (notifCount > 0) { fetch(`http://localhost:8080/api/notifications/${loggedInUser.id}/read-all`, { method: "PATCH" }).then(() => setNotifCount(0)).catch(() => {}); } }} />
-            </Badge>
-            <ChatBubbleOutlineIcon onClick={() => navigate("/alumni-inbox")} style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }} />
-            <LogoutIcon onClick={() => setShowLogout(true)} style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }} />
-          </div>
-        </div>
-      </header>
+      <AlumniHeader />
 
       <div className="three-column-layout">
 

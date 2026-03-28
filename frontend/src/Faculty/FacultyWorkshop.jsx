@@ -1,8 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import logo from "../assets/gradlink-dark.png";
-import { FiPlus, FiX, FiUpload, FiUsers, FiEye, FiTrash2, FiChevronDown, FiChevronUp } from "react-icons/fi";
+import { FiPlus, FiX, FiUpload, FiUsers, FiTrash2, FiChevronDown, FiChevronUp } from "react-icons/fi";
+import FacultyHeader from "./FacultyHeader";
 
 const BASE = "http://localhost:8080/api/workshops";
 
@@ -27,7 +28,6 @@ const ALUMNI_COLOR = {
 
 const FacultyWorkshop = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { colors } = useTheme();
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
@@ -48,17 +48,6 @@ const FacultyWorkshop = () => {
   const [tab, setTab] = useState("my"); // "my" | "proposals"
   const [proposals, setProposals] = useState([]);
   const [proposalsLoading, setProposalsLoading] = useState(false);
-
-  const navItems = [
-    { label: "Dashboard", path: "/faculty-dashboard" },
-    { label: "Manage Students", path: "/manage-students" },
-    { label: "Alumni Interaction", path: "/alumni-interaction" },
-    { label: "Manage Events", path: "/manage-events" },
-    { label: "Workshops", path: "/faculty-workshops" },
-    { label: "Mentorship Panel", path: "/mentorship" },
-    { label: "Reports", path: "/reports" },
-    { label: "Profile", path: "/faculty-profile" },
-  ];
 
   useEffect(() => {
     loadWorkshops();
@@ -244,24 +233,7 @@ const FacultyWorkshop = () => {
 
   return (
     <div style={{ background: colors.bg, minHeight: "100vh", fontFamily: "Segoe UI, sans-serif" }}>
-
-      {/* HEADER */}
-      <header style={{ background: "#041822", position: "sticky", top: 0, zIndex: 1000 }}>
-        <div style={{ height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 32px" }}>
-          <img src={logo} alt="GradLink" style={{ height: 42, cursor: "pointer" }} onClick={() => navigate("/faculty-dashboard")} />
-          <div style={{ display: "flex", gap: 22, fontSize: 13, fontWeight: 500 }}>
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <span key={item.path} onClick={() => navigate(item.path)}
-                  style={{ cursor: "pointer", color: isActive ? "#5F9598" : "#E2E8F0", borderBottom: isActive ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: 4 }}>
-                  {item.label}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      </header>
+      <FacultyHeader />
 
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 24px" }}>
 

@@ -83,33 +83,6 @@ const StudentDashboard = () => {
       <StudentHeader />
       <main style={{ flex: 1, padding: "32px 40px 40px" }}>
         
-        {/* HERO SECTION */}
-        <div
-          style={{
-            background: "#FFFFFF",
-            borderRadius: "16px",
-            border: `1px solid ${colors.border}`,
-            padding: "28px",
-            marginBottom: "26px",
-            boxShadow: "0 6px 18px rgba(0,0,0,0.04)",
-          }}
-        >
-          <h1 style={{ margin: 0, fontSize: "28px", color: colors.primary }}>
-            Student Portal Dashboard
-          </h1>
-          <p
-            style={{
-              color: colors.textLight,
-              marginTop: "10px",
-              fontSize: "15px",
-              lineHeight: "1.6",
-              maxWidth: "900px",
-            }}
-          >
-            Connect with alumni mentors, explore career opportunities, and enhance your skills through workshops and internships.
-          </p>
-        </div>
-
         {/* ASSIGNED MENTOR CARD */}
         {mentor && (
           <div style={{

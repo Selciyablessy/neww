@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import logoLight from "../assets/gradlink-dark.png";
-import { FiUserCheck, FiUsers, FiCalendar, FiBarChart2, FiUser, FiBookOpen, FiSend, FiClock } from "react-icons/fi";
+import { FiUserCheck, FiSend, FiClock } from "react-icons/fi";
 import { useTheme } from "../context/ThemeContext";
+import FacultyHeader from "./FacultyHeader";
 
 const MentorshipPanel = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { colors } = useTheme();
   const faculty = JSON.parse(localStorage.getItem("user") || "{}");
 
@@ -86,15 +86,6 @@ const MentorshipPanel = () => {
     );
   };
 
-  const navItems = [
-    { label: "Manage Students",   icon: <FiBookOpen size={16} />, path: "/manage-students" },
-    { label: "Alumni Interaction", icon: <FiUsers size={16} />,   path: "/alumni-interaction" },
-    { label: "Manage Events",     icon: <FiCalendar size={16} />, path: "/manage-events" },
-    { label: "Mentorship Panel",  icon: <FiUserCheck size={16} />,path: "/mentorship" },
-    { label: "Reports & Analytics",icon: <FiBarChart2 size={16} />,path: "/reports" },
-    { label: "Faculty Profile",   icon: <FiUser size={16} />,     path: "/faculty-profile" },
-  ];
-
   const card = { background: colors.card, borderRadius: "14px", border: `1px solid ${colors.border}`, boxShadow: "0 6px 18px rgba(0,0,0,0.05)", overflow: "hidden" };
   const tabBtn = (t) => ({
     padding: "9px 20px", borderRadius: "8px", border: "none", cursor: "pointer", fontWeight: 600, fontSize: "14px",
@@ -103,22 +94,7 @@ const MentorshipPanel = () => {
 
   return (
     <div style={{ fontFamily: "Segoe UI, sans-serif", background: colors.bg, minHeight: "100vh" }}>
-      <header style={{ background: "#041822", borderBottom: `1px solid ${colors.border}` }}>
-        <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "0 24px", height: "64px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <img src={logoLight} alt="GradLink" style={{ height: "48px", objectFit: "contain", cursor: "pointer" }} onClick={() => navigate("/faculty-dashboard")} />
-          <nav style={{ display: "flex", alignItems: "center", gap: "26px", fontSize: "14px", fontWeight: 500 }}>
-            {navItems.map((item, i) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <div key={i} onClick={() => navigate(item.path)}
-                  style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: isActive ? colors.accent : "#E2E8F0", fontWeight: isActive ? 600 : 500, borderBottom: isActive ? `2px solid ${colors.accent}` : "2px solid transparent", paddingBottom: "4px" }}>
-                  {item.icon}<span>{item.label}</span>
-                </div>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+      <FacultyHeader />
 
       <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "28px 24px 40px" }}>
         <h1 style={{ margin: "0 0 4px", fontSize: "26px", color: colors.textPrimary }}>Mentorship Panel</h1>

@@ -8,7 +8,7 @@ import { FiSun, FiMoon } from 'react-icons/fi';
 import { useTheme } from '../context/ThemeContext';
 import logo from '../assets/gradlink-dark.png';
 
-export const ThemedHeader = ({ navItems, onLogout, showThemeToggle = true }) => {
+export const ThemedHeader = ({ navItems, onLogout, showThemeToggle = true, notifCount = 0, messageCount = 0 }) => {
   const navigate = useNavigate();
   const location = useLocation();
   const { theme, toggleTheme, colors } = useTheme();
@@ -85,11 +85,13 @@ export const ThemedHeader = ({ navItems, onLogout, showThemeToggle = true }) => 
         </div>
 
         <div style={styles.rightMenu}>
-          <Badge badgeContent={3} color="error">
+          <Badge badgeContent={notifCount > 0 ? notifCount : null} color="error">
             <NotificationsNoneIcon style={{ color: colors.headerText, fontSize: '24px', cursor: 'pointer' }} />
           </Badge>
 
-          <ChatBubbleOutlineIcon style={{ color: colors.headerText, cursor: 'pointer', fontSize: '24px' }} />
+          <Badge badgeContent={messageCount > 0 ? messageCount : null} color="error">
+            <ChatBubbleOutlineIcon style={{ color: colors.headerText, cursor: 'pointer', fontSize: '24px' }} />
+          </Badge>
 
           {showThemeToggle && (
             <div onClick={toggleTheme} style={{ cursor: 'pointer', display: 'flex', alignItems: 'center' }}>

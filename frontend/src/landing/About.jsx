@@ -38,7 +38,6 @@ const About = () => {
         { name: "Alumni", path: "/alumni" },
               { name: "Events", path: "/events" },
               { name: "Mentorship", path: "/mentorship" },
-    { name: "Contact", path: "/contact" }
   ];
 
   return (

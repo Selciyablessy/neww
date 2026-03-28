@@ -37,7 +37,7 @@ public class SecurityConfig {
             .cors(cors -> cors.configurationSource(corsConfigurationSource()))
             .csrf(csrf -> csrf.disable())
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**", "/api/admin/**", "/api/alumni/**", "/api/faculty/**", "/api/student/**", "/api/contact/**", "/api/chat/**", "/api/connect/**", "/api/events/**", "/api/career/**", "/api/posts/**", "/api/mentorship/**", "/api/jobs/**", "/api/notifications/**", "/api/mentorship-sessions/**", "/api/workshops/**").permitAll()
+                .requestMatchers("/api/auth/**", "/api/admin/**", "/api/alumni/**", "/api/faculty/**", "/api/student/**", "/api/contact/**", "/api/chat/**", "/api/connect/**", "/api/events/**", "/api/career/**", "/api/posts/**", "/api/mentorship/**", "/api/jobs/**", "/api/notifications/**", "/api/mentorship-sessions/**", "/api/workshops/**", "/ws/**").permitAll()
                 .anyRequest().authenticated()
             );
         return http.build();

@@ -3,15 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import logoDark from "../assets/darktheme.png";
 import logoLight from "../assets/gradlink-dark.png";
-import {
-  FiUsers,
-  FiCalendar,
-  FiUserCheck,
-  FiBarChart2,
-  FiUser,
-  FiBookOpen,
-  FiEdit2, // ⭐ ADD THIS
-} from "react-icons/fi";
+import { FiEdit2 } from "react-icons/fi";
+import FacultyHeader from "./FacultyHeader";
 const FacultyProfile = () => {
   const navigate = useNavigate();
   const { colors } = useTheme();
@@ -70,41 +63,6 @@ const FacultyProfile = () => {
         setCoverImage(faculty.coverPhoto || "");
       });
   }, []);
-
-  /* ========================== 🧭 NAV ITEMS ========================== */
-  const navItems = [
-    {
-      label: "Manage Students",
-      icon: <FiBookOpen size={16} />,
-      path: "/manage-students",
-    },
-    {
-      label: "Alumni Interaction",
-      icon: <FiUsers size={16} />,
-      path: "/alumni-interaction",
-    },
-    {
-      label: "Manage Events",
-      icon: <FiCalendar size={16} />,
-      path: "/manage-events",
-    },
-    {
-      label: "Mentorship Panel",
-      icon: <FiUserCheck size={16} />,
-      path: "/mentorship",
-    },
-    {
-      label: "Reports & Analytics",
-      icon: <FiBarChart2 size={16} />,
-      path: "/reports",
-    },
-    {
-      label: "Faculty Profile",
-      icon: <FiUser size={16} />,
-      path: "/faculty-profile",
-      active: true,
-    },
-  ];
 
   /* ========================== 🖼 IMAGE HANDLERS ========================== */
   const toBase64 = (file) => new Promise((res, rej) => {
@@ -223,74 +181,7 @@ const FacultyProfile = () => {
 
   return (
     <div style={styles.page}>
-      {/* ================= HEADER (PERFECTLY ALIGNED) ================= */}
-      <header style={styles.header}>
-        <div
-          style={{
-            ...styles.container,
-            height: "64px", // ✅ same as dashboard
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div
-            onClick={() => navigate("/faculty-dashboard")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              cursor: "pointer",
-              gap: "8px",
-            }}
-          >
-            <img
-              src={logoLight}
-              alt="GradLink"
-              style={{
-                height: "48px",
-                width: "auto",
-                objectFit: "contain",
-                display: "block",
-              }}
-            />
-          </div>
-
-          {/* Navigation */}
-          <nav
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "26px",
-              fontSize: "14px",
-              fontWeight: "500",
-              color: colors.navText,
-            }}
-          >
-            {navItems.map((item, i) => (
-              <div
-                key={i}
-                onClick={() => navigate(item.path)}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  cursor: "pointer",
-                  color: item.active ? colors.accent : "#E2E8F0",
-                  fontWeight: item.active ? "600" : "500",
-                  borderBottom: item.active
-                    ? `2px solid ${colors.accent}`
-                    : "2px solid transparent",
-                  paddingBottom: "4px",
-                  transition: "all 0.2s ease",
-                }}
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </div>
-            ))}
-          </nav>
-        </div>
-      </header>
+      <FacultyHeader />
 
       {/* ================= MAIN CONTENT ================= */}
       <div style={{ ...styles.container, paddingTop: "28px" }}>

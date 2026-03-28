@@ -54,7 +54,7 @@ public class WorkshopController {
     // Faculty approves proposal
     @PatchMapping("/{id}/approve-proposal")
     public ResponseEntity<Workshop> approveProposal(@PathVariable Long id, @RequestBody Map<String, Object> body) {
-        Long facultyId = body.get("facultyId") != null ? Long.parseLong(body.get("facultyId").toString()) : null;
+        Long facultyId = parseLong(body.get("facultyId"));
         String facultyName = body.get("facultyName") != null ? body.get("facultyName").toString() : "";
         Workshop updated = service.approveProposal(id, facultyId, facultyName);
         try {
@@ -191,15 +191,39 @@ public class WorkshopController {
     public ResponseEntity<WorkshopRegistration> submitFeedback(@PathVariable Long workshopId,
                                                                 @PathVariable Long studentId,
                                                                 @RequestBody Map<String, Object> body) {
-        int rating = Integer.parseInt(body.get("rating").toString());
+        int rating = parseInt(body.get("rating"), 0);
         String text = body.get("text") != null ? body.get("text").toString() : "";
         return ResponseEntity.ok(service.submitFeedback(workshopId, studentId, rating, text));
+    }
+
+    private int parseInt(Object o, int defaultValue) {
+        if (o == null) return defaultValue;
+        try {
+            return Integer.parseInt(o.toString());
+        } catch (NumberFormatException e) {
+            return defaultValue;
+        }
     }
 
     // Step 9: Issue certificates
     @PatchMapping("/{id}/issue-certificates")
     public ResponseEntity<Workshop> issueCertificates(@PathVariable Long id) {
         return ResponseEntity.ok(service.issueCertificates(id));
+    }
+
+    private Long parseLong(Object o) {
+        if (o == null) return null;
+        if (o instanceof Number n) {
+            return n.longValue();
+        }
+        if (o instanceof String s && !s.isBlank()) {
+            try {
+                return Long.parseLong(s);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
     }
 
     // Step 10: Alumni posts resources

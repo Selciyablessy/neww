@@ -1,11 +1,18 @@
 package com.alumni.backend.service;
 
-import com.alumni.backend.model.ContactQuery;
-import com.alumni.backend.repository.*;
-import lombok.RequiredArgsConstructor;
+import java.util.List;
+
 import org.springframework.stereotype.Service;
 
-import java.util.List;
+import com.alumni.backend.model.Admin;
+import com.alumni.backend.model.ContactQuery;
+import com.alumni.backend.repository.AdminLoginRepository;
+import com.alumni.backend.repository.AlumniRepository;
+import com.alumni.backend.repository.ContactQueryRepository;
+import com.alumni.backend.repository.FacultyRepository;
+import com.alumni.backend.repository.StudentRepository;
+
+import lombok.RequiredArgsConstructor;
 
 @Service
 @RequiredArgsConstructor
@@ -16,6 +23,7 @@ public class ContactQueryService {
     private final FacultyRepository facultyRepository;
     private final StudentRepository studentRepository;
     private final AdminLoginRepository adminLoginRepository;
+    private final NotificationService notificationService;
 
     public ContactQuery submit(ContactQuery query) {
         boolean exists = switch (query.getRole()) {
@@ -28,7 +36,16 @@ public class ContactQueryService {
 
         if (!exists) throw new RuntimeException("No " + query.getRole() + " found with this email.");
 
-        return contactQueryRepository.save(query);
+        ContactQuery saved = contactQueryRepository.save(query);
+
+        // Notify all admins
+        List<Admin> admins = adminLoginRepository.findAll();
+        for (Admin admin : admins) {
+            notificationService.createForRole(admin.getId(), "Admin", "NEW_QUERY", 
+                "New query from " + query.getName() + " (" + query.getRole() + "): " + query.getMessage());
+        }
+
+        return saved;
     }
 
     public List<ContactQuery> getAll() {

@@ -15,19 +15,16 @@ public class NotificationController {
 
     private final NotificationService service;
 
-    @GetMapping("/{alumniId}")
-    public ResponseEntity<?> getAll(@PathVariable Long alumniId) {
-        return ResponseEntity.ok(service.getAll(alumniId));
+    @GetMapping("/{userId}")
+    public ResponseEntity<?> getAll(@PathVariable Long userId,
+                                    @RequestParam(defaultValue = "Alumni") String role) {
+        return ResponseEntity.ok(service.getAllForRole(userId, role));
     }
 
-    @GetMapping("/{alumniId}/unread")
-    public ResponseEntity<?> getUnread(@PathVariable Long alumniId) {
-        return ResponseEntity.ok(service.getUnread(alumniId));
-    }
-
-    @GetMapping("/{alumniId}/count")
-    public ResponseEntity<?> countUnread(@PathVariable Long alumniId) {
-        return ResponseEntity.ok(Map.of("count", service.countUnread(alumniId)));
+    @GetMapping("/{userId}/count")
+    public ResponseEntity<?> countUnread(@PathVariable Long userId,
+                                         @RequestParam(defaultValue = "Alumni") String role) {
+        return ResponseEntity.ok(Map.of("count", service.countUnreadForRole(userId, role)));
     }
 
     @PatchMapping("/{id}/read")
@@ -36,15 +33,16 @@ public class NotificationController {
         return ResponseEntity.ok().build();
     }
 
-    @PatchMapping("/{alumniId}/read-all")
-    public ResponseEntity<?> markAllRead(@PathVariable Long alumniId) {
-        service.markAllRead(alumniId);
+    @PatchMapping("/{userId}/read-all")
+    public ResponseEntity<?> markAllRead(@PathVariable Long userId,
+                                         @RequestParam(defaultValue = "Alumni") String role) {
+        service.markAllReadForRole(userId, role);
         return ResponseEntity.ok().build();
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<?> delete(@PathVariable Long id) {
-        service.delete(id);
+    public ResponseEntity<?> delete(@PathVariable Long id, @RequestParam Long userId) {
+        service.deleteForUser(id, userId);
         return ResponseEntity.ok().build();
     }
 }

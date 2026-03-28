@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
-import logo from "../assets/gradlink-dark.png";
 import { FiX } from "react-icons/fi";
+import StudentHeader from "./StudentHeader";
 
 const BASE = "http://localhost:8080/api/workshops";
 
@@ -31,17 +31,6 @@ const StudentWorkshops = () => {
   const [feedbackRating, setFeedbackRating] = useState(5);
   const [feedbackText, setFeedbackText] = useState("");
   const [submitting, setSubmitting] = useState(false);
-
-  const navItems = [
-    { label: "Dashboard", path: "/student-dashboard" },
-    { label: "Profile", path: "/student-profile" },
-    { label: "Alumni", path: "/alumni-list" },
-    { label: "Mentorship", path: "/request-mentorship" },
-    { label: "Workshops", path: "/student-workshops" },
-    { label: "Internships", path: "/student-internships" },
-    { label: "Notifications", path: "/student-notifications" },
-    { label: "Inbox", path: "/student-inbox" },
-  ];
 
   useEffect(() => {
     setLoading(true);
@@ -142,23 +131,7 @@ const StudentWorkshops = () => {
   return (
     <div style={{ background: colors.bg, minHeight: "100vh", fontFamily: "Segoe UI, sans-serif" }}>
 
-      {/* HEADER */}
-      <header style={{ background: "#041822", position: "sticky", top: 0, zIndex: 1000 }}>
-        <div style={{ height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 32px" }}>
-          <img src={logo} alt="GradLink" style={{ height: 42, cursor: "pointer" }} onClick={() => navigate("/student-dashboard")} />
-          <div style={{ display: "flex", gap: 22, fontSize: 13, fontWeight: 500 }}>
-            {navItems.map((item) => {
-              const isActive = window.location.pathname === item.path;
-              return (
-                <span key={item.path} onClick={() => navigate(item.path)}
-                  style={{ cursor: "pointer", color: isActive ? "#5F9598" : "#E2E8F0", borderBottom: isActive ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: 4 }}>
-                  {item.label}
-                </span>
-              );
-            })}
-          </div>
-        </div>
-      </header>
+      <StudentHeader />
 
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>
         <h1 style={{ margin: "0 0 4px", fontSize: 22, fontWeight: 700, color: colors.textPrimary }}>Workshops</h1>

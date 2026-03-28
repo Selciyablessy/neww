@@ -10,4 +10,8 @@ public interface NotificationRepository extends JpaRepository<Notification, Long
     List<Notification> findByRecipientIdAndReadFalse(Long recipientId);
     long countByRecipientIdAndReadFalse(Long recipientId);
     List<Notification> findByRecipientIdAndRecipientRole(Long recipientId, String role);
+    List<Notification> findByRecipientIdAndRecipientRoleOrderByCreatedAtDesc(Long recipientId, String role);
+    List<Notification> findByRecipientIdAndRecipientRoleAndReadFalse(Long recipientId, String role);
+    long countByRecipientIdAndRecipientRoleAndReadFalse(Long recipientId, String role);
+    boolean existsByRecipientIdAndTypeAndMessage(Long recipientId, String type, String message);
 }

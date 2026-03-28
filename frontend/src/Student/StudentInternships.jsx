@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
 import StudentHeader from "./StudentHeader";
-import { addNotification } from "./useNotifications";
 
 const BASE = "http://localhost:8080";
 
@@ -73,11 +72,6 @@ export default function StudentInternships() {
 
       if (res) {
         setMyApplications(prev => [...prev, res]);
-        addNotification(student.id, {
-          title: "Application Submitted",
-          message: `Your application for "${applyingTo.title}" at ${applyingTo.company} has been submitted.`,
-          type: "internship",
-        });
       }
       setSubmitting(false);
       setApplyingTo(null);

@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Avatar, Button, TextField, Dialog, DialogTitle,
-  DialogContent, DialogActions, Badge, MenuItem,
+  DialogContent, DialogActions, MenuItem,
 } from "@mui/material";
 import VerifiedIcon from "@mui/icons-material/Verified";
 import EditIcon from "@mui/icons-material/Edit";
@@ -13,20 +13,16 @@ import PhoneIcon from "@mui/icons-material/Phone";
 import LinkedInIcon from "@mui/icons-material/LinkedIn";
 import WorkIcon from "@mui/icons-material/Work";
 import SchoolIcon from "@mui/icons-material/School";
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
-import LogoutIcon from "@mui/icons-material/Logout";
 import logo from "../assets/gradlink-dark.png";
+import AlumniHeader from "./AlumniHeader";
 import "./Profile.css";
 
 const DEPARTMENTS = ["CSE", "EEE", "ECE", "CIVIL", "MECH", "IT", "AIDS"];
 
 const Profile = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const [open, setOpen] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
-  const [notifCount, setNotifCount] = useState(0);
   const [saveError, setSaveError] = useState("");
   const [errors, setErrors] = useState({});
 
@@ -39,10 +35,6 @@ const Profile = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    fetch(`http://localhost:8080/api/notifications/${loggedInUser.id}/count`)
-      .then((r) => r.ok ? r.json() : { count: 0 })
-      .then((d) => setNotifCount(d.count || 0))
-      .catch(() => {});
     fetch(`http://localhost:8080/api/alumni/${loggedInUser.id}`)
       .then((r) => r.ok ? r.json() : null)
       .then((data) => {
@@ -160,36 +152,7 @@ const Profile = () => {
       </AnimatePresence>
 
       {/* HEADER */}
-      <header style={{ background: "#041822", borderBottom: "1px solid #0a2535", position: "sticky", top: 0, zIndex: 1000 }}>
-        <div style={{ height: "64px", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 40px", boxSizing: "border-box" }}>
-
-          {/* LOGO */}
-          <img src={logo} alt="GradLink" style={{ height: "42px", objectFit: "contain", cursor: "pointer" }} onClick={() => navigate("/alumni-dashboard")} />
-
-          {/* NAV CENTER */}
-          <div style={{ display: "flex", alignItems: "center", gap: "28px", fontSize: "14px", fontWeight: 500, marginLeft: "40px", flex: 1 }}>
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <span key={item.path} onClick={() => navigate(item.path)}
-                  style={{ cursor: "pointer", color: isActive ? "#5F9598" : "#E2E8F0", fontWeight: isActive ? 600 : 500, borderBottom: isActive ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: "4px", transition: "all 0.2s ease" }}>
-                  {item.label}
-                </span>
-              );
-            })}
-          </div>
-
-          {/* RIGHT ICONS */}
-          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-            <Badge badgeContent={notifCount || 0} color="error">
-              <NotificationsNoneIcon style={{ color: "#E2E8F0", fontSize: "24px", cursor: "pointer" }} onClick={() => { if (notifCount > 0) { fetch(`http://localhost:8080/api/notifications/${loggedInUser.id}/read-all`, { method: "PATCH" }).then(() => setNotifCount(0)).catch(() => {}); } }} />
-            </Badge>
-            <ChatBubbleOutlineIcon onClick={() => navigate("/alumni-inbox")} style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }} />
-            <LogoutIcon onClick={() => setShowLogout(true)} style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }} />
-          </div>
-
-        </div>
-      </header>
+      <AlumniHeader />
 
       {/* COVER BANNER */}
       <div className="cover-banner" />

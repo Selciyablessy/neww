@@ -1,13 +1,12 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiBell, FiCheck, FiX } from "react-icons/fi";
-import logo from "../assets/sample.png";
+import { FiCheck, FiX } from "react-icons/fi";
+import AdminHeader from "./AdminHeader";
 
 const UserApprovals = () => {
   const navigate = useNavigate();
   const [showLogout, setShowLogout] = useState(false);
-  const [notifications] = useState(7);
   const [activeTab, setActiveTab] = useState("pending");
 
   useEffect(() => {
@@ -87,6 +86,7 @@ const UserApprovals = () => {
 
   return (
     <div style={{ minHeight: "100vh", background: colors.bg, fontFamily: "Segoe UI, sans-serif" }}>
+      <AdminHeader />
       <AnimatePresence>
         {showLogout && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} style={{ position: "fixed", inset: 0, background: "rgba(6,30,41,0.45)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
@@ -102,24 +102,6 @@ const UserApprovals = () => {
           </motion.div>
         )}
       </AnimatePresence>
-
-      <header style={{ background: colors.primary, height: "64px", display: "flex", justifyContent: "space-between", alignItems: "center", color: "#fff", padding: "0 30px" }}>
-        <img src={logo} alt="GradLink" style={{ height: 45, cursor: "pointer" }} onClick={() => navigate("/admin-dashboard")} />
-        <div style={{ display: "flex", alignItems: "center", gap: "25px" }}>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-alumni")}>Alumni</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-faculty")}>Faculty</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-students")}>Students</span>
-          <div style={{ position: "relative" }}>
-            <FiBell size={22} />
-            <span style={{ position: "absolute", top: "-8px", right: "-10px", background: "red", borderRadius: "50%", padding: "2px 6px", fontSize: "10px" }}>{notifications}</span>
-          </div>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "pointer" }} onClick={() => setShowLogout(true)}>
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
-        </div>
-      </header>
 
       <div style={{ padding: "30px 40px" }}>
         <h2 style={{ color: colors.primary, marginBottom: "10px" }}>User Approvals</h2>

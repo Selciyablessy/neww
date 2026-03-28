@@ -1,16 +1,11 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Avatar, Badge } from "@mui/material";
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
-import LogoutIcon from "@mui/icons-material/Logout";
-import logo from "../assets/gradlink-dark.png";
+import AlumniHeader from "./AlumniHeader";
 import "./CareerTimeline.css";
 
 const CareerTimeline = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
   const alumniId = loggedInUser.id;
   const [showLogout, setShowLogout] = useState(false);
@@ -110,58 +105,7 @@ const CareerTimeline = () => {
     setTimeline((prev) => prev.filter((item) => item.id !== id));
   };
 
-  const headerStyles = {
-    header: {
-      background: "#041822",
-      borderBottom: "1px solid #E5E7EB",
-      position: "sticky",
-      top: 0,
-      zIndex: 1000,
-      width: "100%",
-    },
-    container: {
-      height: "64px",
-      display: "flex",
-      alignItems: "center",
-      justifyContent: "space-between",
-      padding: "0 40px",
-      boxSizing: "border-box",
-    },
-    logo: {
-      height: "42px",
-      cursor: "pointer",
-      objectFit: "contain",
-    },
-    navCenter: {
-      display: "flex",
-      alignItems: "center",
-      gap: "28px",
-      color: "#E2E8F0",
-      fontSize: "14px",
-      fontWeight: 500,
-      marginLeft: "40px",
-    },
-    rightMenu: {
-      display: "flex",
-      alignItems: "center",
-      gap: "20px",
-      color: "#E2E8F0",
-    },
-    iconWrapper: {
-      cursor: "pointer",
-      display: "flex",
-      alignItems: "center",
-    },
-  };
 
-  const navItems = [
-    { label: "Dashboard", path: "/alumni-dashboard" },
-    { label: "Profile", path: "/alumni-profile" },
-    { label: "Career", path: "/alumni-career" },
-    { label: "Mentorship", path: "/alumni-mentorship" },
-    { label: "Posts", path: "/alumni-post" },
-    { label: "Directory", path: "/directory" },
-  ];
 
   return (
     <>
@@ -277,57 +221,7 @@ const CareerTimeline = () => {
         )}
       </AnimatePresence>
 
-      <header style={headerStyles.header}>
-        <div style={headerStyles.container}>
-          <img
-            src={logo}
-            alt="GradLink"
-            style={headerStyles.logo}
-            onClick={() => navigate("/alumni-dashboard")}
-          />
-
-          <div style={headerStyles.navCenter}>
-            {navItems.map((item, index) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <span
-                  key={index}
-                  onClick={() => navigate(item.path)}
-                  style={{
-                    cursor: "pointer",
-                    color: isActive ? "#5F9598" : "#E2E8F0",
-                    fontWeight: isActive ? 600 : 500,
-                    borderBottom: isActive
-                      ? "2px solid #5F9598"
-                      : "2px solid transparent",
-                    paddingBottom: "4px",
-                    transition: "all 0.2s ease",
-                  }}
-                >
-                  {item.label}
-                </span>
-              );
-            })}
-          </div>
-
-          <div style={headerStyles.rightMenu}>
-            <div style={headerStyles.iconWrapper}>
-              <Badge badgeContent={3} color="error">
-                <NotificationsNoneIcon style={{ color: "#E2E8F0", fontSize: "24px" }} />
-              </Badge>
-            </div>
-
-            <ChatBubbleOutlineIcon
-              style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }}
-            />
-
-            <LogoutIcon
-              onClick={() => setShowLogout(true)}
-              style={{ color: "#E2E8F0", cursor: "pointer", fontSize: "24px" }}
-            />
-          </div>
-        </div>
-      </header>
+      <AlumniHeader />
 
       <div className="career-container">
       <h1 className="career-title">Career Timeline</h1>

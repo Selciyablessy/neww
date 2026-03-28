@@ -1,9 +1,21 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import logo from "../assets/gradlink-light.png";
 import { useNavigate } from "react-router-dom";
 
 const LandingPage = () => {
 const navigate = useNavigate();
+  const [top3, setTop3] = useState([]);
+
+  useEffect(() => {
+    fetch("http://localhost:8080/api/alumni/top3")
+      .then(r => r.ok ? r.json() : [])
+      .then(data => setTop3(Array.isArray(data) ? data : []))
+      .catch(() => {});
+  }, []);
+
+  const medals = ["🥇", "🥈", "🥉"];
+  const medalColors = ["#F59E0B", "#94A3B8", "#B45309"];
+  const medalBg = ["#FFFBEB", "#F8FAFC", "#FEF3C7"];
 
   const container = {
     maxWidth: "1200px",
@@ -86,7 +98,6 @@ const navigate = useNavigate();
     { name: "Alumni", path: "/alumni" },
     { name: "Events", path: "/events" },
     { name: "Mentorship", path: "/mentorship" },
-    { name: "Contact", path: "/contact" }
   ].map((item, index) => (
     <div
       key={index}
@@ -327,6 +338,51 @@ const navigate = useNavigate();
               alt="Alumni Meet"
               style={{ width: "100%", borderRadius: "12px" }}
             />
+          </div>
+        </div>
+      </div>
+
+      {/* ================= TOP ALUMNI SECTION ================= */}
+      <div style={{ background: "#F4F7FA", padding: "80px 0" }}>
+        <div style={{ ...container, textAlign: "center" }}>
+          <h2 style={{ color: "#1B3A52", marginBottom: 8, fontSize: 32, fontWeight: 800 }}>🏆 Top Alumni</h2>
+          <p style={{ color: "#6B7280", marginBottom: 48, fontSize: 15 }}>Recognized for their outstanding contributions in mentorship, workshops & internships</p>
+          <div style={{ display: "flex", justifyContent: "center", gap: 28, flexWrap: "wrap" }}>
+            {top3.length === 0 ? (
+              <p style={{ color: "#9CA3AF", fontSize: 14 }}>No alumni data yet.</p>
+            ) : top3.map((alumni, i) => (
+              <div key={alumni.id} style={{
+                background: medalBg[i],
+                borderRadius: 20,
+                padding: "32px 28px",
+                width: 260,
+                boxShadow: i === 0 ? "0 8px 32px rgba(245,158,11,0.18)" : "0 4px 16px rgba(0,0,0,0.07)",
+                border: `2px solid ${medalColors[i]}22`,
+                transform: i === 0 ? "scale(1.06)" : "scale(1)",
+                transition: "transform 0.3s",
+                textAlign: "center",
+              }}
+                onMouseEnter={e => e.currentTarget.style.transform = "scale(1.08)"}
+                onMouseLeave={e => e.currentTarget.style.transform = i === 0 ? "scale(1.06)" : "scale(1)"}
+              >
+                <div style={{ fontSize: 48, marginBottom: 8 }}>{medals[i]}</div>
+                <div style={{ width: 64, height: 64, borderRadius: "50%", background: `linear-gradient(135deg, #0F2A3F, #1B3A52)`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px", fontSize: 26, fontWeight: 700, color: "#fff" }}>
+                  {alumni.name?.charAt(0)?.toUpperCase() || "A"}
+                </div>
+                <h3 style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 700, color: "#1B3A52" }}>{alumni.name}</h3>
+                {alumni.jobTitle && <p style={{ margin: "0 0 4px", fontSize: 13, color: "#1D546D", fontWeight: 500 }}>{alumni.jobTitle}</p>}
+                <p style={{ margin: "0 0 16px", fontSize: 12, color: "#6B7280" }}>{alumni.department}{alumni.batch ? ` · Batch ${alumni.batch}` : ""}</p>
+                <div style={{ display: "flex", justifyContent: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
+                  <span style={{ background: "#E8F4F8", color: "#1D546D", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>🎓 {alumni.mentorCount} mentored</span>
+                  <span style={{ background: "#F5F3FF", color: "#8B5CF6", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>🎤 {alumni.workshopCount} workshops</span>
+                  <span style={{ background: "#ECFDF5", color: "#10B981", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>💼 {alumni.internshipCount} internships</span>
+                </div>
+                <div style={{ background: medalColors[i] + "22", borderRadius: 12, padding: "10px 0" }}>
+                  <p style={{ margin: 0, fontSize: 22, fontWeight: 800, color: medalColors[i] }}>{alumni.score}</p>
+                  <p style={{ margin: 0, fontSize: 11, color: "#6B7280", fontWeight: 600 }}>ACTIVITY SCORE</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </div>

@@ -1,21 +1,20 @@
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
-import logoLight from "../assets/gradlink-dark.png";
-import { FiEye, FiUsers, FiCalendar, FiUserCheck, FiBarChart2, FiUser, FiBookOpen, FiSearch } from "react-icons/fi";
+import { FiEye, FiSearch } from "react-icons/fi";
+import FacultyHeader from "./FacultyHeader";
 
 const ManageStudents = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { colors } = useTheme();
+
+  const faculty = JSON.parse(localStorage.getItem("user") || "{}");
+  const facultyDept = faculty.department || "";
 
   const [students, setStudents] = useState([]);
   const [loading, setLoading]   = useState(true);
   const [search, setSearch]     = useState("");
   const [batchFilter, setBatch] = useState("All");
-
-  const faculty = JSON.parse(localStorage.getItem("user") || "{}");
-  const facultyDept = faculty.department || "";
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -38,30 +37,16 @@ const ManageStudents = () => {
     );
   }), [students, search, batchFilter]);
 
-  const approved = students.filter(s => s.status === "Approved").length;
-  const pending  = students.filter(s => s.status === "Pending").length;
-
   const deptCounts = useMemo(() => {
     const map = {};
     students.forEach(s => { const d = s.department || "Unknown"; map[d] = (map[d] || 0) + 1; });
     return Object.entries(map).sort((a, b) => b[1] - a[1]);
   }, [students]);
 
-  const navItems = [
-    { label: "Manage Students",    icon: <FiBookOpen size={16} />,  path: "/manage-students" },
-    { label: "Alumni Interaction", icon: <FiUsers size={16} />,     path: "/alumni-interaction" },
-    { label: "Manage Events",      icon: <FiCalendar size={16} />,  path: "/manage-events" },
-    { label: "Mentorship Panel",   icon: <FiUserCheck size={16} />, path: "/mentorship" },
-    { label: "Reports & Analytics",icon: <FiBarChart2 size={16} />, path: "/reports" },
-    { label: "Faculty Profile",    icon: <FiUser size={16} />,      path: "/faculty-profile" },
-  ];
-
   const styles = {
     page:      { fontFamily: "Segoe UI, sans-serif", background: colors.bg, minHeight: "100vh" },
     container: { maxWidth: "1250px", margin: "0 auto", padding: "0 24px" },
-    header:    { background: "#041822", borderBottom: `1px solid ${colors.border}` },
     card:      { background: colors.card, borderRadius: "14px", border: `1px solid ${colors.border}`, boxShadow: "0 6px 18px rgba(0,0,0,0.05)", overflow: "hidden" },
-    kpiCard:   { flex: 1, padding: "22px", borderRadius: "12px", background: colors.card, border: `1px solid ${colors.border}`, boxShadow: "0 4px 12px rgba(0,0,0,0.04)" },
     tableGrid: { display: "grid", gridTemplateColumns: "1.8fr 2.2fr 1.8fr 0.8fr 0.8fr 1fr 1fr", alignItems: "center", padding: "14px 20px", columnGap: "16px" },
   };
 
@@ -73,35 +58,15 @@ const ManageStudents = () => {
 
   return (
     <div style={styles.page}>
-      {/* HEADER */}
-      <header style={styles.header}>
-        <div style={{ ...styles.container, height: "64px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div onClick={() => navigate("/faculty-dashboard")} style={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
-            <img src={logoLight} alt="GradLink" style={{ height: "48px", objectFit: "contain" }} />
-          </div>
-          <nav style={{ display: "flex", alignItems: "center", gap: "26px", fontSize: "14px", fontWeight: "500" }}>
-            {navItems.map((item, i) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <div key={i} onClick={() => navigate(item.path)}
-                  style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: isActive ? colors.accent : "#E2E8F0", fontWeight: isActive ? "600" : "500", borderBottom: isActive ? `2px solid ${colors.accent}` : "2px solid transparent", paddingBottom: "4px", transition: "all 0.2s ease" }}>
-                  {item.icon}<span>{item.label}</span>
-                </div>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+      <FacultyHeader />
 
       <div style={{ ...styles.container, paddingTop: "32px", paddingBottom: "40px" }}>
 
-        {/* Page title */}
         <div style={{ marginBottom: "24px" }}>
           <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: colors.textPrimary }}>Manage Students</h1>
           {facultyDept && <p style={{ margin: "4px 0 0", fontSize: "13px", color: colors.textSecondary }}>Showing students from <strong>{facultyDept}</strong> department</p>}
         </div>
 
-        {/* Department Overview */}
         {deptCounts.length > 0 && (
           <div style={{ ...styles.card, padding: "20px", marginBottom: "24px" }}>
             <p style={{ margin: "0 0 14px", fontWeight: 700, fontSize: "15px", color: colors.textPrimary }}>Department Overview</p>
@@ -116,7 +81,6 @@ const ManageStudents = () => {
           </div>
         )}
 
-        {/* Filters */}
         <div style={{ ...styles.card, padding: "16px", marginBottom: "20px", display: "flex", gap: "12px", flexWrap: "wrap" }}>
           <div style={{ position: "relative", flex: "1 1 260px" }}>
             <FiSearch style={{ position: "absolute", left: "12px", top: "50%", transform: "translateY(-50%)", color: colors.textSecondary }} />
@@ -129,7 +93,6 @@ const ManageStudents = () => {
           </select>
         </div>
 
-        {/* Table */}
         <div style={styles.card}>
           <div style={{ ...styles.tableGrid, background: "#F1F5F9", fontWeight: 600, color: "#1D546D", fontSize: "13px" }}>
             <div>Name</div><div>Email</div><div>Department</div>

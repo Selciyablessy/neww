@@ -1,14 +1,15 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion, AnimatePresence } from "framer-motion";
-import { FiBell, FiSearch, FiSend } from "react-icons/fi";
-import logo from "../assets/sample.png";
+import { FiSearch, FiSend } from "react-icons/fi";
+import useUnreadMessages from "../hooks/useUnreadMessages";
+import useWebSocketNotifications from "../hooks/useWebSocketNotifications";
+import AdminHeader from "./AdminHeader";
 
 const AdminInbox = () => {
   const navigate = useNavigate();
-  const [showLogout, setShowLogout] = useState(false);
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const selectedUserRef = useRef(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
@@ -17,6 +18,8 @@ const AdminInbox = () => {
   const [contextMenu, setContextMenu] = useState(null);
 
   const admin = JSON.parse(localStorage.getItem("user") || "{}");
+  const { perUserUnread, markConversationRead } = useUnreadMessages(admin.id, "Admin");
+  useWebSocketNotifications(admin.id, "Admin");
 
   const colors = {
     primary: "#0F0E0E",
@@ -35,6 +38,13 @@ const AdminInbox = () => {
       default:        return { bg: "#E5E7EB",   color: "#6B7280" };
     }
   };
+
+  useEffect(() => { selectedUserRef.current = selectedUser; }, [selectedUser]);
+
+  // Mark conversation read when user is selected
+  useEffect(() => {
+    if (selectedUser) markConversationRead(selectedUser.id, selectedUser.role);
+  }, [selectedUser]);
 
   useEffect(() => {
     fetch("http://localhost:8080/api/chat/users")
@@ -55,27 +65,38 @@ const AdminInbox = () => {
   }, [messages]);
 
   const fetchMessages = () => {
-    fetch(`http://localhost:8080/api/chat/conversation?adminId=${admin.id}&userId=${selectedUser.id}&userRole=${selectedUser.role}`)
+    const u = selectedUserRef.current;
+    if (!u) return;
+    fetch(`http://localhost:8080/api/chat/conversation?adminId=${admin.id}&userId=${u.id}&userRole=${u.role}`)
       .then((r) => r.ok ? r.json() : [])
       .then(d => setMessages(Array.isArray(d) ? d : []))
       .catch(console.error);
   };
 
   const sendMessage = async () => {
-    if (!input.trim() || !selectedUser) return;
-    await fetch("http://localhost:8080/api/chat/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        adminId: admin.id,
-        userId: selectedUser.id,
-        userRole: selectedUser.role,
-        message: input.trim(),
-        senderType: "Admin",
-      }),
-    });
+    const u = selectedUserRef.current;
+    if (!input.trim() || !u) return;
+    const text = input.trim();
     setInput("");
-    fetchMessages();
+    const optimistic = { id: `opt-${Date.now()}`, message: text, senderType: "Admin", sentAt: new Date().toISOString() };
+    setMessages(prev => [...prev, optimistic]);
+    try {
+      await fetch("http://localhost:8080/api/chat/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          adminId: admin.id,
+          userId: u.id,
+          userRole: u.role,
+          message: text,
+          senderType: "Admin",
+        }),
+      });
+      fetchMessages();
+    } catch (err) {
+      console.error(err);
+      setMessages(prev => prev.filter(m => m.id !== optimistic.id));
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -105,6 +126,7 @@ const AdminInbox = () => {
   return (
     <div style={{ minHeight: "100vh", background: colors.bg, fontFamily: "Segoe UI, sans-serif" }}
       onClick={() => contextMenu && setContextMenu(null)}>
+      <AdminHeader />
 
       {/* Context Menu */}
       {contextMenu && (
@@ -133,43 +155,6 @@ const AdminInbox = () => {
           </div>
         </div>
       )}
-
-      {/* Logout Modal */}
-      <AnimatePresence>
-        {showLogout && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: "fixed", inset: 0, background: "rgba(6,30,41,0.45)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }}
-              style={{ background: "#fff", padding: "28px 30px", borderRadius: "12px", width: "340px", textAlign: "center", boxShadow: "0 14px 35px rgba(6,30,41,0.15)", border: "1px solid #E5E7EB" }}>
-              <div style={{ width: "50px", height: "50px", borderRadius: "12px", background: "#F3F4F4", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", fontSize: "20px" }}>⎋</div>
-              <h3 style={{ color: "#041822", marginBottom: "6px", fontSize: "18px", fontWeight: "600" }}>Confirm Logout</h3>
-              <p style={{ fontSize: "13.5px", color: "#6B7280", marginBottom: "24px", lineHeight: "1.6" }}>You are about to logout from the Admin Dashboard.</p>
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button onClick={() => setShowLogout(false)} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "1px solid #E5E7EB", background: "#fff", cursor: "pointer" }}>Cancel</button>
-                <button onClick={() => navigate("/login")} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", backgroundColor: "#1D546D", color: "white", fontWeight: "600", cursor: "pointer" }}>Logout</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <header style={{ background: colors.primary, height: "64px", display: "flex", justifyContent: "space-between", alignItems: "center", color: "#fff", padding: "0 30px" }}>
-        <img src={logo} alt="GradLink" style={{ height: 45, cursor: "pointer" }} onClick={() => navigate("/admin-dashboard")} />
-        <div style={{ display: "flex", alignItems: "center", gap: "25px", fontSize: "14px" }}>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-alumni")}>Alumni</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-faculty")}>Faculty</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-students")}>Students</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/queries")}>Queries</span>
-          <span style={{ cursor: "pointer", color: colors.accent, fontWeight: "600" }}>Inbox</span>
-          <FiBell size={22} />
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ cursor: "pointer" }} onClick={() => setShowLogout(true)}>
-            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-            <polyline points="16 17 21 12 16 7" />
-            <line x1="21" y1="12" x2="9" y2="12" />
-          </svg>
-        </div>
-      </header>
 
       {/* Chat Layout */}
       <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", height: "calc(100vh - 64px)" }}>
@@ -206,20 +191,29 @@ const AdminInbox = () => {
             ) : filteredUsers.map((u) => {
               const rc = roleColor(u.role);
               const isSelected = selectedUser?.id === u.id && selectedUser?.role === u.role;
+              const unread = perUserUnread[`${u.role}-${u.id}`] || 0;
               return (
                 <div key={`${u.role}-${u.id}`} onClick={() => setSelectedUser(u)}
-                  style={{ padding: "14px 16px", cursor: "pointer", borderBottom: `1px solid ${colors.border}`,
-                    background: isSelected ? "#EFF6FF" : "#fff",
-                    borderLeft: isSelected ? `3px solid ${colors.secondary}` : "3px solid transparent" }}>
+                  style={{ padding: "10px 16px", cursor: "pointer", borderBottom: `1px solid ${colors.border}`,
+                    background: isSelected ? "#EFF6FF" : unread > 0 ? "#F0FDF4" : "#fff",
+                    borderLeft: isSelected ? `3px solid ${colors.secondary}` : unread > 0 ? "3px solid #25D366" : "3px solid transparent" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <div style={{ width: "38px", height: "38px", borderRadius: "50%", background: rc.bg, color: rc.color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "15px", flexShrink: 0 }}>
-                      {u.name.charAt(0).toUpperCase()}
+                    <div style={{ position: "relative", flexShrink: 0 }}>
+                      <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: rc.bg, color: rc.color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
+                        {u.name.charAt(0).toUpperCase()}
+                      </div>
+                      {unread > 0 && (
+                        <span style={{ position: "absolute", top: "-3px", right: "-3px", minWidth: "18px", height: "18px", borderRadius: "9px", background: "#25D366", color: "#fff", fontSize: "10px", fontWeight: "800", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", boxShadow: "0 0 0 2px #fff" }}>
+                          {unread > 99 ? "99+" : unread}
+                        </span>
+                      )}
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                      <p style={{ margin: 0, fontWeight: "600", fontSize: "14px", color: colors.primary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
-                      <p style={{ margin: 0, fontSize: "12px", color: colors.textLight, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.email}</p>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <p style={{ margin: 0, fontWeight: unread > 0 ? "700" : "600", fontSize: "14px", color: colors.primary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
+                      <p style={{ margin: 0, fontSize: "12px", color: unread > 0 ? "#25D366" : colors.textLight, fontWeight: unread > 0 ? "600" : "400", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {unread > 0 ? `${unread} new message${unread > 1 ? "s" : ""}` : u.email}
+                      </p>
                     </div>
-                    <span style={{ marginLeft: "auto", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600", background: rc.bg, color: rc.color, flexShrink: 0 }}>{u.role}</span>
                   </div>
                 </div>
               );
@@ -237,41 +231,55 @@ const AdminInbox = () => {
             </div>
           ) : (
             <>
-              {/* Chat Header */}
+              {/* Chat Header with unread count */}
               <div style={{ padding: "14px 20px", background: "#fff", borderBottom: `1px solid ${colors.border}`, display: "flex", alignItems: "center", gap: "12px" }}>
                 <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: roleColor(selectedUser.role).bg, color: roleColor(selectedUser.role).color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
                   {selectedUser.name.charAt(0).toUpperCase()}
                 </div>
-                <div>
+                <div style={{ flex: 1 }}>
                   <p style={{ margin: 0, fontWeight: "600", fontSize: "15px", color: colors.primary }}>{selectedUser.name}</p>
                   <p style={{ margin: 0, fontSize: "12px", color: colors.textLight }}>{selectedUser.email} · {selectedUser.role}</p>
                 </div>
+                {(() => { const c = perUserUnread[`${selectedUser.role}-${selectedUser.id}`] || 0; return c > 0 ? <span style={{ background: "#EF4444", color: "#fff", fontSize: "11px", fontWeight: "700", borderRadius: "12px", padding: "3px 10px" }}>{c} unread</span> : null; })()}
               </div>
 
               {/* Messages */}
               <div style={{ flex: 1, overflowY: "auto", padding: "20px", display: "flex", flexDirection: "column", gap: "10px" }}>
                 {messages.length === 0 ? (
                   <p style={{ textAlign: "center", color: colors.textLight, fontSize: "13px", marginTop: "40px" }}>No messages yet. Say hello! 👋</p>
-                ) : messages.map((msg) => {
-                  const isAdmin = msg.senderType === "Admin";
-                  return (
-                    <div key={msg.id} style={{ display: "flex", justifyContent: isAdmin ? "flex-end" : "flex-start" }}>
-                      <div onContextMenu={isAdmin ? (e) => handleContextMenu(e, msg.id) : undefined}
-                        style={{
-                          maxWidth: "65%", padding: "10px 14px", borderRadius: isAdmin ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
-                          background: isAdmin ? colors.secondary : "#fff",
-                          color: isAdmin ? "#fff" : colors.primary,
-                          boxShadow: "0 1px 4px rgba(0,0,0,0.08)", fontSize: "14px", lineHeight: "1.5",
-                          cursor: isAdmin ? "context-menu" : "default", userSelect: "none"
-                        }}>
-                        <p style={{ margin: 0 }}>{msg.message}</p>
-                        <p style={{ margin: "4px 0 0", fontSize: "11px", opacity: 0.7, textAlign: "right" }}>
-                          {new Date(msg.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
+                ) : (() => {
+                  const unreadCount = perUserUnread[`${selectedUser.role}-${selectedUser.id}`] || 0;
+                  const firstUnreadIdx = unreadCount > 0 ? messages.length - unreadCount : -1;
+                  return messages.map((msg, idx) => {
+                    const isAdmin = msg.senderType === "Admin";
+                    const isRead = msg.read;
+                    return (
+                      <React.Fragment key={msg.id}>
+                        {idx === firstUnreadIdx && (
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 0" }}>
+                            <div style={{ flex: 1, height: 1, background: "#EF4444", opacity: 0.4 }} />
+                            <span style={{ fontSize: 11, fontWeight: 700, color: "#EF4444", whiteSpace: "nowrap" }}>{unreadCount} unread message{unreadCount > 1 ? "s" : ""}</span>
+                            <div style={{ flex: 1, height: 1, background: "#EF4444", opacity: 0.4 }} />
+                          </div>
+                        )}
+                        <div style={{ display: "flex", justifyContent: isAdmin ? "flex-end" : "flex-start" }}>
+                          <div onContextMenu={isAdmin ? (e) => handleContextMenu(e, msg.id) : undefined}
+                            style={{ maxWidth: "65%", padding: "10px 14px", borderRadius: isAdmin ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: isAdmin ? colors.secondary : "#fff", color: isAdmin ? "#fff" : colors.primary, boxShadow: "0 1px 4px rgba(0,0,0,0.08)", fontSize: "14px", lineHeight: "1.5", cursor: isAdmin ? "context-menu" : "default", userSelect: "none" }}>
+                            <p style={{ margin: 0 }}>{msg.message}</p>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4, marginTop: 4 }}>
+                              <span style={{ fontSize: "11px", opacity: 0.7 }}>{new Date(msg.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                              {isAdmin && (
+                                <span style={{ fontSize: 12, color: isRead ? "#60CFFF" : "rgba(255,255,255,0.5)" }} title={isRead ? "Seen" : "Sent"}>
+                                  {isRead ? "✓✓" : "✓"}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </React.Fragment>
+                    );
+                  });
+                })()}
                 <div ref={messagesEndRef} />
               </div>
 
@@ -286,8 +294,8 @@ const AdminInbox = () => {
                   style={{ flex: 1, padding: "10px 14px", borderRadius: "10px", border: `1px solid ${colors.border}`, fontSize: "14px", resize: "none", outline: "none", fontFamily: "Segoe UI, sans-serif", lineHeight: "1.5" }}
                 />
                 <button onClick={sendMessage} disabled={!input.trim()}
-                  style={{ padding: "10px 16px", background: input.trim() ? colors.secondary : "#E5E7EB", color: input.trim() ? "#fff" : "#9CA3AF", border: "none", borderRadius: "10px", cursor: input.trim() ? "pointer" : "not-allowed", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600", fontSize: "14px" }}>
-                  <FiSend size={16} /> Send
+                  style={{ width: "44px", height: "44px", borderRadius: "50%", background: input.trim() ? colors.secondary : "#E5E7EB", border: "none", cursor: input.trim() ? "pointer" : "not-allowed", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.2s" }}>
+                  <FiSend size={18} color={input.trim() ? "#fff" : "#9CA3AF"} />
                 </button>
               </div>
             </>

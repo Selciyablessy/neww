@@ -31,4 +31,7 @@ public class ChatMessage {
     private String senderType; // "Admin" or "User"
 
     private LocalDateTime sentAt = LocalDateTime.now();
+
+    @Column(name = "is_read")
+    private boolean read = false;
 }

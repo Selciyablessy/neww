@@ -1,13 +1,9 @@
-import React, { useState, useEffect, useRef } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
-import { Badge } from "@mui/material";
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
-import LogoutIcon from "@mui/icons-material/Logout";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiSun, FiMoon, FiX } from "react-icons/fi";
-import logo from "../assets/gradlink-dark.png";
+import { FiX } from "react-icons/fi";
+import AlumniHeader from "./AlumniHeader";
 
 const BASE = "http://localhost:8080/api/workshops";
 
@@ -20,17 +16,12 @@ const STATUS_COLOR = {
 
 const AlumniWorkshop = () => {
   const navigate = useNavigate();
-  const location = useLocation();
-  const { theme, toggleTheme, colors } = useTheme();
-  const dropdownRef = useRef(null);
+  const { colors } = useTheme();
   const user = JSON.parse(localStorage.getItem("user") || "{}");
 
   const [workshops, setWorkshops] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
-  const [notifCount, setNotifCount] = useState(0);
-  const [notifications, setNotifications] = useState([]);
-  const [showNotifications, setShowNotifications] = useState(false);
 
   const [responseModal, setResponseModal] = useState(null); // workshop for accept/decline
   const [prepNote, setPrepNote] = useState("");
@@ -41,19 +32,6 @@ const AlumniWorkshop = () => {
   const [proposeForm, setProposeForm] = useState({ title: "", topic: "", date: "", time: "", location: "", mode: "Online", capacity: "", description: "" });
   const [proposeError, setProposeError] = useState("");
 
-  const navItems = [
-    { label: "Dashboard", path: "/alumni-dashboard" },
-    { label: "Profile", path: "/alumni-profile" },
-    { label: "Career", path: "/alumni-career" },
-    { label: "Mentorship", path: "/alumni-mentorship" },
-    { label: "Internships", path: "/alumni-internships" },
-    { label: "Workshops", path: "/alumni-workshops" },
-    { label: "Events", path: "/alumni-events" },
-    { label: "Posts", path: "/alumni-post" },
-    { label: "Directory", path: "/directory" },
-    { label: "Inbox", path: "/alumni-inbox" },
-  ];
-
   useEffect(() => {
     setLoading(true);
     fetch(`${BASE}/alumni/${user.id}`)
@@ -61,20 +39,6 @@ const AlumniWorkshop = () => {
       .then((d) => setWorkshops(Array.isArray(d) ? d : []))
       .catch(() => {})
       .finally(() => setLoading(false));
-
-    fetch(`http://localhost:8080/api/notifications/${user.id}/count`)
-      .then((r) => r.ok ? r.json() : { count: 0 })
-      .then((d) => setNotifCount(d.count || 0))
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    const handleClickOutside = (e) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target))
-        setShowNotifications(false);
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
   const handleResponse = async (status) => {
@@ -199,6 +163,7 @@ const AlumniWorkshop = () => {
 
   return (
     <div style={{ background: colors.bg, minHeight: "100vh", fontFamily: "Segoe UI, sans-serif" }}>
+      <AlumniHeader />
 
       {/* LOGOUT MODAL */}
       <AnimatePresence>
@@ -217,54 +182,6 @@ const AlumniWorkshop = () => {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* HEADER */}
-      <header style={{ background: "#041822", borderBottom: "1px solid #0a2535", position: "sticky", top: 0, zIndex: 1000 }}>
-        <div style={{ height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 32px" }}>
-          <img src={logo} alt="GradLink" style={{ height: 42, cursor: "pointer" }} onClick={() => navigate("/alumni-dashboard")} />
-          <div style={{ display: "flex", alignItems: "center", gap: 20, fontSize: 13, fontWeight: 500, flex: 1, marginLeft: 32, flexWrap: "wrap" }}>
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <span key={item.path} onClick={() => navigate(item.path)}
-                  style={{ cursor: "pointer", color: isActive ? "#5F9598" : "#E2E8F0", borderBottom: isActive ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: 4 }}>
-                  {item.label}
-                </span>
-              );
-            })}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 18 }} ref={dropdownRef}>
-            <div style={{ position: "relative", cursor: "pointer" }} onClick={() => {
-              setShowNotifications((p) => !p);
-              if (!showNotifications && notifCount > 0) {
-                fetch(`http://localhost:8080/api/notifications/${user.id}/read-all`, { method: "PATCH" }).then(() => setNotifCount(0)).catch(() => {});
-                fetch(`http://localhost:8080/api/notifications/${user.id}`).then((r) => r.ok ? r.json() : []).then((d) => setNotifications(Array.isArray(d) ? d : [])).catch(() => {});
-              }
-            }}>
-              <Badge badgeContent={notifCount} color="error">
-                <NotificationsNoneIcon style={{ color: "#E2E8F0", fontSize: 24 }} />
-              </Badge>
-              {showNotifications && (
-                <div style={{ position: "absolute", top: 40, right: 0, width: 300, background: colors.card, borderRadius: 12, boxShadow: "0 8px 25px rgba(0,0,0,0.15)", padding: 16, zIndex: 999 }}>
-                  <p style={{ fontWeight: 700, marginBottom: 10, fontSize: 14, color: colors.textPrimary }}>Notifications</p>
-                  {notifications.length === 0 ? <p style={{ fontSize: 13, color: colors.textSecondary }}>No new notifications</p>
-                    : notifications.slice(0, 5).map((n) => (
-                      <div key={n.id} style={{ padding: "8px 0", borderBottom: `1px solid ${colors.border}` }}>
-                        <p style={{ margin: 0, fontSize: 13, color: colors.textPrimary }}>{n.message}</p>
-                        <small style={{ color: colors.textSecondary }}>{new Date(n.createdAt).toLocaleString()}</small>
-                      </div>
-                    ))}
-                </div>
-              )}
-            </div>
-            <ChatBubbleOutlineIcon onClick={() => navigate("/alumni-inbox")} style={{ color: "#E2E8F0", cursor: "pointer", fontSize: 24 }} />
-            <div onClick={toggleTheme} style={{ cursor: "pointer" }}>
-              {theme === "light" ? <FiMoon size={22} color="#E2E8F0" /> : <FiSun size={22} color="#E2E8F0" />}
-            </div>
-            <LogoutIcon onClick={() => setShowLogout(true)} style={{ color: "#E2E8F0", cursor: "pointer", fontSize: 24 }} />
-          </div>
-        </div>
-      </header>
 
       {/* MAIN */}
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 24px" }}>

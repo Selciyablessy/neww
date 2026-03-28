@@ -1,35 +1,25 @@
-import React, { useState } from "react";
+import React from "react";
 import NotificationsIcon from "@mui/icons-material/Notifications";
 import { Badge } from "@mui/material";
+import { useNavigate } from "react-router-dom";
+import useWebSocketNotifications from "../hooks/useWebSocketNotifications";
 import "./Navbar.css";
 
 function Navbar({ setMenuOpen }) {
-
-  const [notifications, setNotifications] = useState(3); // example count
+  const navigate = useNavigate();
+  const user = JSON.parse(localStorage.getItem("user") || "{}");
+  const { unreadCount } = useWebSocketNotifications(user.id, "Alumni");
 
   return (
     <div className="navbar">
+      <button className="menu-btn" onClick={() => setMenuOpen(true)}>☰</button>
 
-      {/* Menu Button */}
-      <button
-        className="menu-btn"
-        onClick={() => setMenuOpen(true)}
-      >
-        ☰
-      </button>
-
-      {/* Right Side Icons */}
       <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-
-        {/* 🔔 Notification Icon */}
-        <div className="notification-wrapper">
-          <Badge badgeContent={notifications} color="error">
+        <div className="notification-wrapper" onClick={() => navigate("/alumni-notifications")}>
+          <Badge badgeContent={unreadCount > 0 ? unreadCount : null} color="error">
             <NotificationsIcon className="nav-icon" />
           </Badge>
         </div>
-
-       
-
       </div>
     </div>
   );

@@ -1,6 +1,7 @@
 package com.alumni.backend.service;
 
 import com.alumni.backend.model.Faculty;
+import com.alumni.backend.repository.AdminLoginRepository;
 import com.alumni.backend.repository.FacultyRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -11,17 +12,21 @@ import java.util.List;
 @Service
 public class FacultyService {
 
-    @Autowired
-    private FacultyRepository facultyRepository;
-
-    @Autowired
-    private PasswordEncoder passwordEncoder;
+    @Autowired private FacultyRepository facultyRepository;
+    @Autowired private PasswordEncoder passwordEncoder;
+    @Autowired private NotificationService notificationService;
+    @Autowired private AdminLoginRepository adminLoginRepository;
 
     public Faculty register(Faculty faculty) {
         if (facultyRepository.findByEmail(faculty.getEmail()).isPresent())
             throw new RuntimeException("Email already exists");
         faculty.setPassword(passwordEncoder.encode(faculty.getPassword()));
-        return facultyRepository.save(faculty);
+        Faculty saved = facultyRepository.save(faculty);
+        adminLoginRepository.findAll().forEach(admin ->
+            notificationService.createForRole(admin.getId(), "Admin", "NEW_REGISTRATION",
+                "New faculty registration: " + saved.getName() + " (" + saved.getEmail() + ") is pending approval.")
+        );
+        return saved;
     }
 
     public Faculty login(String email, String password) {
@@ -36,11 +41,12 @@ public class FacultyService {
 
     public List<Faculty> getAll() { return facultyRepository.findAll(); }
 
+    public Faculty getById(Long id) { return facultyRepository.findById(id).orElseThrow(() -> new RuntimeException("Not found")); }
+
     public List<Faculty> getByStatus(String status) { return facultyRepository.findByStatus(status); }
 
     public Faculty update(Long id, Faculty updated) {
-        Faculty faculty = facultyRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Not found"));
+        Faculty faculty = facultyRepository.findById(id).orElseThrow(() -> new RuntimeException("Not found"));
         faculty.setName(updated.getName());
         faculty.setPhone(updated.getPhone());
         faculty.setDepartment(updated.getDepartment());
@@ -58,14 +64,20 @@ public class FacultyService {
     public Faculty approve(Long id) {
         Faculty faculty = facultyRepository.findById(id).orElseThrow(() -> new RuntimeException("Not found"));
         faculty.setStatus("Approved");
-        return facultyRepository.save(faculty);
+        Faculty saved = facultyRepository.save(faculty);
+        notificationService.createForRole(saved.getId(), "Faculty", "PROFILE_APPROVED",
+            "🎉 Your faculty account has been approved! Welcome to GradLink.");
+        return saved;
     }
 
     public Faculty reject(Long id, String reason) {
         Faculty faculty = facultyRepository.findById(id).orElseThrow(() -> new RuntimeException("Not found"));
         faculty.setStatus("Rejected");
         faculty.setRejectionReason(reason);
-        return facultyRepository.save(faculty);
+        Faculty saved = facultyRepository.save(faculty);
+        notificationService.createForRole(saved.getId(), "Faculty", "PROFILE_REJECTED",
+            "Your faculty account was rejected. Reason: " + reason);
+        return saved;
     }
 
     public void delete(Long id) { facultyRepository.deleteById(id); }

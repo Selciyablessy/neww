@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { FiCalendar, FiSearch, FiX, FiEye, FiMapPin, FiClock } from "react-icons/fi";
+import AdminHeader from "./AdminHeader";
 
 const colors = {
   bg: "#F4F7FA", card: "#FFFFFF", header: "#0F0E0E",
@@ -43,20 +44,7 @@ const AdminEvents = () => {
 
   return (
     <div style={{ minHeight: "100vh", background: colors.bg, fontFamily: "Segoe UI, sans-serif" }}>
-
-      {/* Header */}
-      <header style={{ background: colors.header, height: "64px", display: "flex", justifyContent: "space-between", alignItems: "center", color: "#fff", padding: "0 30px" }}>
-        <img src={require("../assets/sample.png")} alt="GradLink" style={{ height: 45, cursor: "pointer" }} onClick={() => navigate("/admin-dashboard")} />
-        <div style={{ display: "flex", alignItems: "center", gap: "25px", fontSize: "14px", fontWeight: "500" }}>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-alumni")}>Alumni</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-faculty")}>Faculty</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-students")}>Students</span>
-          <span style={{ cursor: "pointer", color: "#5F9EA0", fontWeight: "600" }}>Events</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/queries")}>Queries</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/inbox")}>Inbox</span>
-          <button onClick={() => navigate("/admin-dashboard")} style={{ background: colors.accent, border: "none", padding: "8px 16px", borderRadius: "8px", color: "#fff", cursor: "pointer", fontWeight: "600" }}>Dashboard</button>
-        </div>
-      </header>
+      <AdminHeader />
 
       <div style={{ padding: "30px 40px" }}>
         {/* Page Title */}

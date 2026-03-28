@@ -71,4 +71,37 @@ public class ChatMessageController {
             @RequestParam String userRole) {
         return chatMessageService.getStudentConversation(studentId, userId, userRole);
     }
+
+    @GetMapping("/unread-count")
+    public Map<String, Object> getUnreadCount(
+            @RequestParam Long userId,
+            @RequestParam String role) {
+        long count = 0;
+        if ("Admin".equals(role)) {
+            count = chatMessageService.getUnreadAdminCount(userId);
+        } else if ("Faculty".equals(role)) {
+            count = chatMessageService.getUnreadFacultyCount(userId);
+        } else if ("Alumni".equals(role)) {
+            count = chatMessageService.getUnreadAlumniCount(userId);
+        } else if ("Student".equals(role)) {
+            count = chatMessageService.getUnreadStudentCount(userId);
+        }
+        return Map.of("count", count);
+    }
+
+    @GetMapping("/unread-per-user")
+    public Map<String, Long> getUnreadPerUser(
+            @RequestParam Long userId,
+            @RequestParam String role) {
+        return chatMessageService.getUnreadPerUser(userId, role);
+    }
+
+    @PatchMapping("/mark-read")
+    public void markConversationRead(
+            @RequestParam Long userId,
+            @RequestParam String role,
+            @RequestParam Long otherUserId,
+            @RequestParam String otherRole) {
+        chatMessageService.markConversationRead(userId, role, otherUserId, otherRole);
+    }
 }

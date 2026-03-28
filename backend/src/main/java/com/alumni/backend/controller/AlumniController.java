@@ -40,6 +40,9 @@ public class AlumniController {
     @GetMapping
     public ResponseEntity<?> getAll() { return ResponseEntity.ok(alumniService.getAll()); }
 
+    @GetMapping("/top3")
+    public ResponseEntity<?> getTop3() { return ResponseEntity.ok(alumniService.getTop3ByScore()); }
+
     @GetMapping("/search")
     public ResponseEntity<?> search(
             @RequestParam(required = false) String query,

@@ -1,246 +1,405 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiUsers, FiBell, FiCalendar, FiCheckCircle, FiTrendingUp, FiMessageSquare } from "react-icons/fi";
-import { LineChart, Line, XAxis, Tooltip, ResponsiveContainer } from "recharts";
+import {
+  FiUsers, FiCalendar, FiTrendingUp,
+  FiMessageSquare, FiArrowUpRight, FiActivity,
+} from "react-icons/fi";
+import { LineChart, Line, XAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import logo from "../assets/sample.png";
+import useWebSocketNotifications, { getIcon } from "../hooks/useWebSocketNotifications";
+import useUnreadMessages from "../hooks/useUnreadMessages";
 
-const colors = {
-  bg: "#F4F7FA",
-  card: "#FFFFFF",
-  header: "#0F0E0E",
-  textPrimary: "#0F0E0E",
-  textSecondary: "#6B7280",
-  accent: "#1D546D",
-  border: "#E5E7EB",
+const C = {
+  bg: "#F0F4F8", card: "#FFFFFF", header: "#0F0E0E",
+  textPrimary: "#0F0E0E", textSecondary: "#6B7280",
+  accent: "#1D546D", border: "#E5E7EB",
+};
+
+const analyticsData = [
+  { month: "Jan", users: 120 }, { month: "Feb", users: 210 },
+  { month: "Mar", users: 320 }, { month: "Apr", users: 450 },
+  { month: "May", users: 580 }, { month: "Jun", users: 720 },
+];
+
+const roleColor = (role) => {
+  const map = {
+    Alumni:  { bg: "#EFF6FF", color: "#3B82F6" },
+    Faculty: { bg: "#F5F3FF", color: "#8B5CF6" },
+    Student: { bg: "#ECFDF5", color: "#10B981" },
+    Admin:   { bg: "#FFFBEB", color: "#F59E0B" },
+  };
+  return map[role] || { bg: "#F3F4F6", color: "#6B7280" };
+};
+
+const timeAgo = (dt) => {
+  if (!dt) return "";
+  const diff = Date.now() - new Date(dt).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 1) return "Just now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  return `${Math.floor(h / 24)}d ago`;
 };
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const [notifications] = useState(0);
+  const admin = JSON.parse(localStorage.getItem("user") || "{}");
+  const { notifications, unreadCount, markAllRead, markRead } = useWebSocketNotifications(admin?.id, "Admin");
+  const { unreadCount: unreadMessages } = useUnreadMessages(admin?.id, "Admin");
+  const [showNotifications, setShowNotifications] = useState(false);
+  const [selectedNotif, setSelectedNotif] = useState(null);
   const [showLogout, setShowLogout] = useState(false);
+  const [showMenu, setShowMenu] = useState(false);
   const [queries, setQueries] = useState([]);
   const [querySearch, setQuerySearch] = useState("");
   const [queryRole, setQueryRole] = useState("All");
-  const [stats, setStats] = useState({ totalAlumni: 0, totalFaculty: 0, totalStudents: 0, totalEvents: 0, pendingAlumni: 0, pendingFaculty: 0, pendingStudents: 0, activeMentorships: 0 });
+  const [stats, setStats] = useState({
+    totalAlumni: 0, totalFaculty: 0, totalStudents: 0,
+    totalEvents: 0, pendingAlumni: 0, pendingFaculty: 0,
+    pendingStudents: 0, activeMentorships: 0,
+  });
 
   useEffect(() => {
     window.scrollTo(0, 0);
     fetch("http://localhost:8080/api/contact/all")
-      .then((res) => res.ok ? res.json() : [])
-      .then((data) => setQueries(Array.isArray(data) ? data : []))
-      .catch((err) => console.error("Failed to fetch queries:", err));
+      .then((r) => r.ok ? r.json() : [])
+      .then((d) => setQueries(Array.isArray(d) ? d : []))
+      .catch(() => {});
     fetch("http://localhost:8080/api/admin/stats")
-      .then((res) => res.ok ? res.json() : {})
-      .then((data) => setStats(s => ({ ...s, ...data })))
+      .then((r) => r.ok ? r.json() : {})
+      .then((d) => setStats((s) => ({ ...s, ...d })))
       .catch(() => {});
   }, []);
 
-  const roleColor = (role) => {
-    switch (role) {
-      case "Alumni":  return { bg: "#3B82F620", color: "#3B82F6" };
-      case "Faculty": return { bg: "#8B5CF620", color: "#8B5CF6" };
-      case "Student": return { bg: "#10B98120", color: "#10B981" };
-      case "Admin":   return { bg: "#F59E0B20", color: "#F59E0B" };
-      default:        return { bg: "#E5E7EB",   color: "#6B7280" };
-    }
-  };
-
-  const recentQueries = [...queries]
-    .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
-    .slice(0, 1);
-
-  const filteredQueries = recentQueries.filter((q) => {
-    const matchSearch =
-      q.name.toLowerCase().includes(querySearch.toLowerCase()) ||
-      q.email.toLowerCase().includes(querySearch.toLowerCase()) ||
-      q.message.toLowerCase().includes(querySearch.toLowerCase());
-    const matchRole = queryRole === "All" || q.role === queryRole;
-    return matchSearch && matchRole;
-  });
-
-  const analyticsData = [
-    { month: "Jan", users: 120 },
-    { month: "Feb", users: 210 },
-    { month: "Mar", users: 320 },
-    { month: "Apr", users: 450 },
-    { month: "May", users: 580 },
-    { month: "Jun", users: 720 },
-  ];
-
-  const statCards = [
-    { title: "Total Alumni", value: stats.totalAlumni, icon: <FiUsers size={26} />, color: "#1D546D" },
-    { title: "Total Faculty", value: stats.totalFaculty, icon: <FiTrendingUp size={26} />, color: "#0EA5E9" },
-    { title: "Total Students", value: stats.totalStudents, icon: <FiUsers size={26} />, color: "#10B981" },
-    { title: "Total Events", value: stats.totalEvents, icon: <FiCalendar size={26} />, color: "#8B5CF6" },
-    { title: "Pending Approvals", value: stats.pendingAlumni + stats.pendingFaculty + stats.pendingStudents, icon: <FiCheckCircle size={26} />, color: "#F59E0B" },
-    { title: "Active Mentorships", value: stats.activeMentorships, icon: <FiTrendingUp size={26} />, color: "#EF4444" },
-  ];
-
   const quickActions = [
-    { title: "Manage Alumni", path: "/admin/manage-alumni" },
-    { title: "Manage Faculty", path: "/admin/manage-faculty" },
-    { title: "Manage Students", path: "/admin/manage-students" },
-    { title: "View All Events", path: "/admin/events" },
-    { title: "User Approvals", path: "/admin/approvals" },
-    { title: "View Queries", path: "/admin/queries" },
-    { title: "Inbox", path: "/admin/inbox" },
+    { title: "Manage Alumni",    path: "/admin/manage-alumni" },
+    { title: "Manage Faculty",   path: "/admin/manage-faculty" },
+    { title: "Manage Students",  path: "/admin/manage-students" },
+    { title: "View All Events",  path: "/admin/events" },
+    { title: "User Approvals",   path: "/admin/approvals" },
+    { title: "View Queries",     path: "/admin/queries" },
+    { title: "Inbox",            path: "/admin/inbox" },
     { title: "Profile Settings", path: "/admin-profile" },
   ];
 
-  return (
-    <div style={{ minHeight: "100vh", background: colors.bg, fontFamily: "Segoe UI, sans-serif" }}>
+  const filteredQueries = [...queries]
+    .sort((a, b) => new Date(b.submittedAt) - new Date(a.submittedAt))
+    .slice(0, 2)
+    .filter((q) => {
+      const s = querySearch.toLowerCase();
+      return (
+        (q.name.toLowerCase().includes(s) || q.email.toLowerCase().includes(s) || q.message.toLowerCase().includes(s)) &&
+        (queryRole === "All" || q.role === queryRole)
+      );
+    });
 
+  return (
+    <div style={{ minHeight: "100vh", background: C.bg, fontFamily: "'Segoe UI', sans-serif" }}>
+
+      {/* Notification Full Popup */}
+      {selectedNotif && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)", zIndex: 9998, display: "flex", alignItems: "center", justifyContent: "center" }}
+          onClick={() => setSelectedNotif(null)}>
+          <div style={{ background: C.card, borderRadius: 18, padding: "28px 30px", width: 460, boxShadow: "0 20px 60px rgba(0,0,0,0.2)", position: "relative" }}
+            onClick={e => e.stopPropagation()}>
+            <button onClick={() => setSelectedNotif(null)}
+              style={{ position: "absolute", top: 14, right: 16, background: "#F3F4F6", border: "none", borderRadius: "50%", width: 30, height: 30, cursor: "pointer", fontSize: 16 }}>✕</button>
+            <div style={{ width: 48, height: 48, borderRadius: 12, background: "#E8F4F8", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>{getIcon(selectedNotif.type)}</div>
+            <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 700, color: C.textPrimary }}>{selectedNotif.type?.replace(/_/g, " ")}</h3>
+            <p style={{ margin: "0 0 16px", fontSize: 13, color: C.textSecondary }}>{timeAgo(selectedNotif.createdAt)}</p>
+            <div style={{ background: C.bg, borderRadius: 12, padding: 16, fontSize: 14, color: C.textPrimary, lineHeight: 1.7, border: `1px solid ${C.border}` }}>
+              {selectedNotif.message}
+            </div>
+            <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
+              <button onClick={() => { setSelectedNotif(null); navigate("/admin/notifications"); }}
+                style={{ flex: 1, padding: 10, background: C.accent, color: "#fff", border: "none", borderRadius: 10, fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                View All Notifications
+              </button>
+              <button onClick={() => setSelectedNotif(null)}
+                style={{ flex: 1, padding: 10, background: "#fff", color: C.textPrimary, border: `1px solid ${C.border}`, borderRadius: 10, fontWeight: 500, fontSize: 13, cursor: "pointer" }}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Logout Modal */}
       <AnimatePresence>
         {showLogout && (
-          <motion.div
-            initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: "fixed", inset: 0, background: "rgba(6,30,41,0.45)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }}
-              style={{ background: colors.card, padding: "28px 30px", borderRadius: "12px", width: "340px", textAlign: "center", boxShadow: "0 14px 35px rgba(6,30,41,0.15)", border: `1px solid ${colors.border}` }}
-            >
-              <div style={{ width: "50px", height: "50px", borderRadius: "12px", background: colors.bg, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", fontSize: "20px", fontWeight: "600" }}>⎋</div>
-              <h3 style={{ color: colors.textPrimary, marginBottom: "6px", fontSize: "18px", fontWeight: "600" }}>Confirm Logout</h3>
-              <p style={{ fontSize: "13.5px", color: colors.textSecondary, marginBottom: "24px", lineHeight: "1.6" }}>
-                You are about to logout from the Admin Dashboard. Please confirm to continue.
-              </p>
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button onClick={() => setShowLogout(false)} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: `1px solid ${colors.border}`, background: colors.card, color: colors.textPrimary, fontWeight: "500", cursor: "pointer" }}>Cancel</button>
-                <button onClick={() => navigate("/login")} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", backgroundColor: colors.accent, color: "white", fontWeight: "600", cursor: "pointer" }}>Logout</button>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            style={{ position: "fixed", inset: 0, background: "rgba(6,30,41,0.45)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }}
+              style={{ background: C.card, padding: "28px 30px", borderRadius: 14, width: 340, textAlign: "center", boxShadow: "0 14px 35px rgba(6,30,41,0.15)", border: `1px solid ${C.border}` }}>
+              <div style={{ width: 50, height: 50, borderRadius: 12, background: "#FEF2F2", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", fontSize: 20 }}>⎋</div>
+              <h3 style={{ color: C.textPrimary, marginBottom: 6, fontSize: 18, fontWeight: 700 }}>Confirm Logout</h3>
+              <p style={{ fontSize: 13.5, color: C.textSecondary, marginBottom: 24, lineHeight: 1.6 }}>You are about to logout from the Admin Dashboard.</p>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button onClick={() => setShowLogout(false)} style={{ flex: 1, padding: 10, borderRadius: 8, border: `1px solid ${C.border}`, background: C.card, color: C.textPrimary, fontWeight: 500, cursor: "pointer" }}>Cancel</button>
+                <button onClick={() => navigate("/login")} style={{ flex: 1, padding: 10, borderRadius: 8, border: "none", background: C.accent, color: "#fff", fontWeight: 600, cursor: "pointer" }}>Logout</button>
               </div>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      <header style={{ background: colors.header, height: "64px", display: "flex", justifyContent: "space-between", alignItems: "center", color: "#fff", padding: "0 30px" }}>
-        <img src={logo} alt="GradLink" style={{ height: 45, cursor: "pointer" }} onClick={() => navigate("/admin-dashboard")} />
-        <div style={{ display: "flex", alignItems: "center", gap: "25px" }}>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-alumni")}>Alumni</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-faculty")}>Faculty</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/manage-students")}>Students</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/events")}>Events</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/queries")}>Queries</span>
-          <span style={{ cursor: "pointer" }} onClick={() => navigate("/admin/inbox")}>Inbox</span>
-          <div style={{ position: "relative" }}>
-            <FiBell size={22} color="#fff" />
-            <span style={{ position: "absolute", top: "-8px", right: "-10px", background: "red", borderRadius: "50%", padding: "2px 6px", fontSize: "10px" }}>{notifications}</span>
+      {/* Header */}
+      <header style={{ background: C.header, position: "sticky", top: 0, zIndex: 1000 }}>
+        <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "0 24px", height: 64, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <img src={logo} alt="GradLink" style={{ height: 48, cursor: "pointer" }} onClick={() => navigate("/admin-dashboard")} />
+        <div style={{ display: "flex", alignItems: "center", gap: 26, fontSize: 14, fontWeight: 500, color: "#E2E8F0" }}>
+
+          {/* Alumni, Faculty, Students nav links */}
+          {[["Alumni", "/admin/manage-alumni"], ["Faculty", "/admin/manage-faculty"], ["Students", "/admin/manage-students"]].map(([label, path]) => (
+            <span key={label} style={{ cursor: "pointer", fontSize: 14, fontWeight: 500, color: "#E2E8F0", borderBottom: "2px solid transparent", paddingBottom: 2 }} onClick={() => navigate(path)}>{label}</span>
+          ))}
+
+          {/* Inbox SVG icon */}
+          <div onClick={() => navigate("/admin/inbox")} style={{ position: "relative", cursor: "pointer", padding: 6, borderRadius: 8, display: "flex", alignItems: "center" }}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" strokeWidth="2">
+              <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/>
+            </svg>
+            {unreadMessages > 0 && (
+              <span style={{ position: "absolute", top: -6, right: -6, background: "#EF4444", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: "50%", width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 0 2px #0F0E0E" }}>
+                {unreadMessages > 9 ? "9+" : unreadMessages}
+              </span>
+            )}
           </div>
-          <button onClick={() => setShowLogout(true)} style={{ background: colors.accent, border: "none", padding: "8px 16px", borderRadius: "8px", color: "#fff", cursor: "pointer", fontWeight: "600" }}>Logout</button>
+
+          {/* Notification Bell */}
+          <div style={{ position: "relative" }}>
+            <div style={{ position: "relative", cursor: "pointer", padding: 6, borderRadius: 8 }} onClick={() => setShowNotifications(p => !p)}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" strokeWidth="2">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+              </svg>
+              {unreadCount > 0 && (
+                <span style={{ position: "absolute", top: -6, right: -6, background: "#EF4444", borderRadius: "50%", fontSize: 10, color: "#fff", fontWeight: 700, width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 0 2px #0F0E0E" }}>
+                  {unreadCount > 9 ? "9+" : unreadCount}
+                </span>
+              )}
+            </div>
+            {showNotifications && (
+              <div style={{ position: "absolute", top: 40, right: 0, width: 320, background: C.card, borderRadius: 14, boxShadow: "0 10px 40px rgba(0,0,0,0.18)", zIndex: 999, overflow: "hidden" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", borderBottom: `1px solid ${C.border}` }}>
+                  <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: C.textPrimary }}>🔔 Notifications</p>
+                  <span onClick={() => { setShowNotifications(false); navigate("/admin/notifications"); }}
+                    style={{ fontSize: 12, color: C.accent, cursor: "pointer", fontWeight: 600 }}>View All</span>
+                </div>
+                <div style={{ maxHeight: 320, overflowY: "auto" }}>
+                  {notifications.length === 0 ? (
+                    <p style={{ padding: "20px 16px", fontSize: 13, color: C.textSecondary, textAlign: "center" }}>No notifications yet</p>
+                  ) : notifications.slice(0, 6).map((n) => (
+                    <div key={n.id}
+                      onClick={() => { setShowNotifications(false); setSelectedNotif(n); markRead(n.id); }}
+                      style={{ display: "flex", gap: 10, padding: "11px 16px", borderBottom: `1px solid ${C.border}`, cursor: "pointer", background: !n.read ? "#F0F9FF" : "transparent" }}
+                      onMouseEnter={e => e.currentTarget.style.background = "#F8FAFC"}
+                      onMouseLeave={e => e.currentTarget.style.background = !n.read ? "#F0F9FF" : "transparent"}>
+                      <span style={{ fontSize: 20, flexShrink: 0 }}>{getIcon(n.type)}</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ margin: 0, fontSize: 13, fontWeight: n.read ? 400 : 600, color: C.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                          {n.message?.length > 55 ? n.message.slice(0, 55) + "..." : n.message}
+                        </p>
+                        <p style={{ margin: "2px 0 0", fontSize: 11, color: C.textSecondary }}>{timeAgo(n.createdAt)}</p>
+                      </div>
+                      {!n.read && <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444", flexShrink: 0, marginTop: 4 }} />}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Three-dot menu */}
+          <div style={{ position: "relative" }}>
+            <div onClick={() => setShowMenu(p => !p)}
+              style={{ cursor: "pointer", padding: "6px 8px", borderRadius: 8, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", justifyContent: "center" }}
+              title="More">
+              {[0,1,2].map(i => <span key={i} style={{ width: 4, height: 4, borderRadius: "50%", background: "#E2E8F0", display: "block" }} />)}
+            </div>
+            {showMenu && (
+              <>
+                <div style={{ position: "fixed", inset: 0, zIndex: 997 }} onClick={() => setShowMenu(false)} />
+                <div style={{ position: "absolute", top: 40, right: 0, width: 210, background: "#fff", borderRadius: 12, boxShadow: "0 10px 40px rgba(0,0,0,0.18)", zIndex: 998, overflow: "hidden", border: "1px solid #E5E7EB" }}>
+                  {[
+                    { label: "View All Events", path: "/admin/events" },
+                    { label: "View Queries",    path: "/admin/queries" },
+                    { label: "User Approvals",  path: "/admin/approvals" },
+                    { label: "Profile Settings",path: "/admin-profile" },
+                  ].map(p => (
+                    <div key={p.path}
+                      onClick={() => { setShowMenu(false); navigate(p.path); }}
+                      style={{ padding: "11px 16px", fontSize: 13, fontWeight: 500, color: "#0F0E0E", background: "transparent", cursor: "pointer", borderBottom: "1px solid #F3F4F6" }}
+                      onMouseEnter={e => e.currentTarget.style.background = "#F8FAFC"}
+                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                      {p.label}
+                    </div>
+                  ))}
+                  <div
+                    onClick={() => { setShowMenu(false); setShowLogout(true); }}
+                    style={{ padding: "11px 16px", fontSize: 13, fontWeight: 500, color: "#EF4444", background: "transparent", cursor: "pointer", borderTop: "1px solid #E5E7EB", display: "flex", alignItems: "center", gap: 8 }}
+                    onMouseEnter={e => e.currentTarget.style.background = "#FEF2F2"}
+                    onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                      <polyline points="16 17 21 12 16 7"/>
+                      <line x1="21" y1="12" x2="9" y2="12"/>
+                    </svg>
+                    Logout
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
         </div>
       </header>
 
-      <div style={{ padding: "30px 40px" }}>
-        <h2 style={{ color: colors.textPrimary, marginBottom: "5px" }}>Welcome back, Admin 👋</h2>
-        <p style={{ color: colors.textSecondary }}>Here's what's happening in your alumni portal today.</p>
+      {/* Body */}
+      <div style={{ padding: "32px 40px" }}>
 
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "20px", marginTop: "30px" }}>
-          {statCards.map((stat, index) => (
-            <motion.div key={index} whileHover={{ y: -8, scale: 1.02 }}
-              style={{ background: colors.card, borderRadius: "16px", padding: "24px", boxShadow: "0 10px 25px rgba(0,0,0,0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}
-            >
-              <div>
-                <h3 style={{ margin: 0, color: stat.color }}>{stat.value}</h3>
-                <p style={{ margin: 0, color: colors.textSecondary }}>{stat.title}</p>
+        {/* Bento Grid Top */}
+        <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr 1fr", gridTemplateRows: "auto auto", gap: 20, marginBottom: 24 }}>
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}
+            style={{ gridRow: "1 / 3", background: "linear-gradient(145deg, #0F1E2E 0%, #1D546D 60%, #2A7A9B 100%)", borderRadius: 20, padding: "36px 32px", position: "relative", overflow: "hidden", display: "flex", flexDirection: "column", justifyContent: "space-between" }}>
+            <div style={{ position: "absolute", width: 260, height: 260, borderRadius: "50%", background: "rgba(255,255,255,0.04)", top: -80, right: -60 }} />
+            <div style={{ position: "absolute", width: 160, height: 160, borderRadius: "50%", background: "rgba(255,255,255,0.05)", bottom: 20, right: 30 }} />
+            <div style={{ position: "relative", zIndex: 1 }}>
+              <span style={{ background: "rgba(255,255,255,0.12)", color: "#93C5FD", fontSize: 11, fontWeight: 700, padding: "4px 14px", borderRadius: 20, letterSpacing: 1.2 }}>● LIVE DASHBOARD</span>
+              <h1 style={{ color: "#fff", fontSize: 30, fontWeight: 800, margin: "16px 0 8px", lineHeight: 1.2 }}>Welcome back,<br />Admin 👋</h1>
+              <p style={{ color: "#94A3B8", fontSize: 14, margin: 0, lineHeight: 1.6 }}>Monitor your alumni portal activity,<br />manage users and track growth.</p>
+            </div>
+            <div style={{ position: "relative", zIndex: 1 }}>
+              <div style={{ display: "flex", gap: 14, marginBottom: 24, flexWrap: "wrap" }}>
+                {[
+                  { label: "Total Users", value: stats.totalAlumni + stats.totalFaculty + stats.totalStudents, color: "#93C5FD" },
+                  { label: "Pending",     value: stats.pendingAlumni + stats.pendingFaculty + stats.pendingStudents, color: "#FCD34D" },
+                  { label: "Mentorships", value: stats.activeMentorships, color: "#6EE7B7" },
+                ].map((item, i) => (
+                  <div key={i} style={{ background: "rgba(255,255,255,0.08)", borderRadius: 12, padding: "14px 18px", border: "1px solid rgba(255,255,255,0.1)", minWidth: 90 }}>
+                    <p style={{ margin: 0, fontSize: 24, fontWeight: 800, color: item.color }}>{item.value}</p>
+                    <p style={{ margin: "4px 0 0", fontSize: 11, color: "#94A3B8" }}>{item.label}</p>
+                  </div>
+                ))}
               </div>
-              <div style={{ background: `${stat.color}20`, padding: "12px", borderRadius: "12px", color: stat.color }}>{stat.icon}</div>
+              <div style={{ display: "flex", gap: 10 }}>
+                <button onClick={() => navigate("/admin/approvals")} style={{ padding: "10px 22px", background: "#fff", color: "#1D546D", border: "none", borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Review Approvals</button>
+                <button onClick={() => navigate("/admin/queries")} style={{ padding: "10px 22px", background: "rgba(255,255,255,0.1)", color: "#fff", border: "1px solid rgba(255,255,255,0.2)", borderRadius: 10, fontWeight: 600, fontSize: 13, cursor: "pointer" }}>View Queries</button>
+              </div>
+            </div>
+          </motion.div>
+
+          {[
+            { title: "Total Alumni",   value: stats.totalAlumni,   icon: <FiUsers size={20} />,      color: "#1D546D", bg: "#E8F4F8" },
+            { title: "Total Faculty",  value: stats.totalFaculty,  icon: <FiTrendingUp size={20} />, color: "#0EA5E9", bg: "#E0F2FE" },
+            { title: "Total Students", value: stats.totalStudents, icon: <FiUsers size={20} />,      color: "#10B981", bg: "#ECFDF5" },
+            { title: "Total Events",   value: stats.totalEvents,   icon: <FiCalendar size={20} />,   color: "#8B5CF6", bg: "#F5F3FF" },
+          ].map((s, i) => (
+            <motion.div key={i} whileHover={{ y: -4 }} transition={{ duration: 0.2 }}
+              style={{ background: C.card, borderRadius: 16, padding: "20px 22px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 14 }}>
+              <div style={{ width: 44, height: 44, borderRadius: 12, background: s.bg, display: "flex", alignItems: "center", justifyContent: "center", color: s.color, flexShrink: 0 }}>{s.icon}</div>
+              <div>
+                <p style={{ margin: 0, fontSize: 24, fontWeight: 800, color: C.textPrimary }}>{s.value}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: C.textSecondary }}>{s.title}</p>
+              </div>
+              <FiArrowUpRight size={16} color={s.color} style={{ marginLeft: "auto" }} />
             </motion.div>
           ))}
         </div>
 
-        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: "25px", marginTop: "35px" }}>
-          <div style={{ background: colors.card, borderRadius: "16px", padding: "25px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)" }}>
-            <h3 style={{ marginBottom: "20px", color: colors.textPrimary }}>User Growth Analytics</h3>
-            <ResponsiveContainer width="100%" height={300}>
+        {/* Bento Grid Bottom */}
+        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 20, marginBottom: 24 }}>
+          <div style={{ background: C.card, borderRadius: 18, padding: "26px 28px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: C.textPrimary, display: "flex", alignItems: "center", gap: 8 }}>
+                <FiActivity size={18} color={C.accent} /> User Growth Analytics
+              </h3>
+              <span style={{ background: "#ECFDF5", color: "#10B981", fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 20 }}>↑ 42% growth</span>
+            </div>
+            <ResponsiveContainer width="100%" height={220}>
               <LineChart data={analyticsData}>
-                <XAxis dataKey="month" />
-                <Tooltip />
-                <Line type="monotone" dataKey="users" stroke="#1D546D" strokeWidth={3} />
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
+                <XAxis dataKey="month" tick={{ fontSize: 12, fill: C.textSecondary }} axisLine={false} tickLine={false} />
+                <Tooltip contentStyle={{ borderRadius: 10, border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 13 }} />
+                <Line type="monotone" dataKey="users" stroke={C.accent} strokeWidth={3} dot={{ r: 4, fill: C.accent }} activeDot={{ r: 6 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
 
-          <div style={{ background: colors.card, borderRadius: "16px", padding: "25px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)" }}>
-            <h3 style={{ marginBottom: "15px", color: colors.textPrimary }}>Quick Actions</h3>
-            {quickActions.map((action, i) => (
-              <motion.div key={i} whileHover={{ x: 5 }} onClick={() => navigate(action.path)}
-                style={{ padding: "12px", borderRadius: "10px", marginBottom: "10px", cursor: "pointer", background: colors.bg, fontWeight: "500", color: colors.textPrimary }}
-              >
-                {action.title}
-              </motion.div>
-            ))}
-          </div>
-        {/* Queries Section */}
-        <div style={{ background: colors.card, borderRadius: "16px", padding: "25px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)", marginTop: "35px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "12px" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <FiMessageSquare size={20} color={colors.accent} />
-              <h3 style={{ margin: 0, color: colors.textPrimary }}>Recent Queries</h3>
-              <span style={{ background: "#1D546D20", color: colors.accent, borderRadius: "12px", padding: "2px 10px", fontSize: "12px", fontWeight: "600" }}>Latest</span>
+          <div style={{ background: C.card, borderRadius: 18, padding: "24px 20px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
+            <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 700, color: C.textPrimary }}>Quick Actions</h3>
+            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+              {quickActions.map((action, i) => (
+                <motion.div key={i} whileHover={{ x: 5 }} onClick={() => navigate(action.path)}
+                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderRadius: 10, cursor: "pointer", background: C.bg, fontSize: 13, fontWeight: 500, color: C.textPrimary }}>
+                  {action.title}
+                  <FiArrowUpRight size={14} color={C.textSecondary} />
+                </motion.div>
+              ))}
             </div>
-            <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
-              <input
-                type="text"
-                placeholder="Search queries..."
-                value={querySearch}
-                onChange={(e) => setQuerySearch(e.target.value)}
-                style={{ padding: "8px 14px", borderRadius: "8px", border: "1px solid #E5E7EB", fontSize: "13px", width: "200px" }}
-              />
-              <div style={{ display: "flex", gap: "6px" }}>
+          </div>
+        </div>
+
+        {/* Queries Table */}
+        <div style={{ background: C.card, borderRadius: 18, padding: "26px 28px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 12 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <FiMessageSquare size={18} color={C.accent} />
+              <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.textPrimary }}>Recent Queries</h3>
+              <span style={{ background: "#E8F4F8", color: C.accent, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>Latest 2</span>
+            </div>
+            <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+              <input type="text" placeholder="Search queries..." value={querySearch} onChange={(e) => setQuerySearch(e.target.value)}
+                style={{ padding: "8px 14px", borderRadius: 8, border: `1px solid ${C.border}`, fontSize: 13, outline: "none", width: 200 }} />
+              <div style={{ display: "flex", gap: 6 }}>
                 {["All", "Alumni", "Faculty", "Student", "Admin"].map((role) => (
                   <button key={role} onClick={() => setQueryRole(role)}
-                    style={{ padding: "6px 12px", borderRadius: "20px", border: "1px solid #E5E7EB", cursor: "pointer", fontSize: "12px", fontWeight: "500",
-                      background: queryRole === role ? colors.accent : "#fff",
-                      color: queryRole === role ? "#fff" : colors.textSecondary }}
-                  >{role}</button>
+                    style={{ padding: "6px 12px", borderRadius: 20, border: `1px solid ${C.border}`, cursor: "pointer", fontSize: 12, fontWeight: 500,
+                      background: queryRole === role ? C.accent : "#fff", color: queryRole === role ? "#fff" : C.textSecondary }}>
+                    {role}
+                  </button>
                 ))}
               </div>
             </div>
           </div>
-
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ borderBottom: "2px solid #E5E7EB" }}>
-                {["#", "Name", "Email", "Role", "Message", "Submitted At"].map((h) => (
-                  <th key={h} style={{ padding: "10px 12px", textAlign: "left", color: colors.textPrimary, fontWeight: "600", fontSize: "13px" }}>{h}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {filteredQueries.length === 0 ? (
-                <tr><td colSpan={6} style={{ padding: "30px", textAlign: "center", color: colors.textSecondary }}>No queries found.</td></tr>
-              ) : (
-                filteredQueries.map((q, i) => {
+          <div style={{ overflowX: "auto" }}>
+            <table style={{ width: "100%", borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: C.bg }}>
+                  {["#", "Name", "Email", "Role", "Message", "Submitted At"].map((h) => (
+                    <th key={h} style={{ padding: "10px 14px", textAlign: "left", color: C.textSecondary, fontWeight: 600, fontSize: 12, borderBottom: `1px solid ${C.border}` }}>{h}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {filteredQueries.length === 0 ? (
+                  <tr><td colSpan={6} style={{ padding: 36, textAlign: "center", color: C.textSecondary, fontSize: 14 }}>No queries found.</td></tr>
+                ) : filteredQueries.map((q, i) => {
                   const rc = roleColor(q.role);
                   return (
-                    <tr key={q.id} style={{ borderBottom: "1px solid #E5E7EB" }}>
-                      <td style={{ padding: "10px 12px", color: colors.textSecondary, fontSize: "13px" }}>{i + 1}</td>
-                      <td style={{ padding: "10px 12px", fontWeight: "500", fontSize: "14px" }}>{q.name}</td>
-                      <td style={{ padding: "10px 12px", color: colors.textSecondary, fontSize: "13px" }}>{q.email}</td>
-                      <td style={{ padding: "10px 12px" }}>
-                        <span style={{ padding: "4px 12px", borderRadius: "12px", fontSize: "12px", fontWeight: "600", background: rc.bg, color: rc.color }}>{q.role}</span>
-                      </td>
-                      <td style={{ padding: "10px 12px", maxWidth: "300px", fontSize: "13px", color: "#374151", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{q.message}</td>
-                      <td style={{ padding: "10px 12px", color: colors.textSecondary, fontSize: "13px", whiteSpace: "nowrap" }}>
-                        {q.submittedAt ? new Date(q.submittedAt).toLocaleString() : "—"}
-                      </td>
+                    <tr key={q.id} style={{ borderBottom: `1px solid ${C.border}` }}
+                      onMouseEnter={(e) => e.currentTarget.style.background = C.bg}
+                      onMouseLeave={(e) => e.currentTarget.style.background = "transparent"}>
+                      <td style={{ padding: "12px 14px", color: C.textSecondary, fontSize: 13 }}>{i + 1}</td>
+                      <td style={{ padding: "12px 14px", fontWeight: 600, fontSize: 14, color: C.textPrimary }}>{q.name}</td>
+                      <td style={{ padding: "12px 14px", color: C.textSecondary, fontSize: 13 }}>{q.email}</td>
+                      <td style={{ padding: "12px 14px" }}><span style={{ padding: "4px 12px", borderRadius: 20, fontSize: 12, fontWeight: 600, background: rc.bg, color: rc.color }}>{q.role}</span></td>
+                      <td style={{ padding: "12px 14px", maxWidth: 280, fontSize: 13, color: "#374151", whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{q.message}</td>
+                      <td style={{ padding: "12px 14px", color: C.textSecondary, fontSize: 13, whiteSpace: "nowrap" }}>{q.submittedAt ? new Date(q.submittedAt).toLocaleString() : "—"}</td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-
-          <div style={{ marginTop: "16px", textAlign: "right" }}>
+                })}
+              </tbody>
+            </table>
+          </div>
+          <div style={{ marginTop: 18, textAlign: "right" }}>
             <button onClick={() => navigate("/admin/queries")}
-              style={{ padding: "8px 20px", background: colors.accent, color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "600", fontSize: "13px" }}>
-              View All Queries
+              style={{ padding: "9px 22px", background: C.accent, color: "#fff", border: "none", borderRadius: 10, cursor: "pointer", fontWeight: 600, fontSize: 13 }}>
+              View All Queries →
             </button>
           </div>
-        </div>
-
         </div>
       </div>
     </div>

@@ -18,7 +18,6 @@ public class MentorshipRequestService {
     private final StudentRepository studentRepository;
     private final NotificationService notificationService;
 
-    // Student submits request — auto-routes to their assigned mentor
     public MentorshipRequest send(MentorshipRequest request) {
         Student student = studentRepository.findById(request.getStudentId())
                 .orElseThrow(() -> new RuntimeException("Student not found"));
@@ -27,10 +26,19 @@ public class MentorshipRequestService {
         request.setFacultyId(student.getMentorId());
         request.setStatus("PendingFaculty");
         request.setAlumniId(null);
-        return repo.save(request);
+        MentorshipRequest saved = repo.save(request);
+        // Notify faculty
+        notificationService.createForRole(
+            student.getMentorId(), "Faculty", "MENTORSHIP_REQUEST",
+            (student.getName() != null ? student.getName() : "A student") +
+            " submitted a mentorship request" +
+            (saved.getTopic() != null && !saved.getTopic().isBlank() ? ": " + saved.getTopic() : "."));
+        // Notify student
+        notificationService.createForRole(saved.getStudentId(), "Student", "REQUEST_SUBMITTED",
+            "Your mentorship request has been submitted successfully.");
+        return saved;
     }
 
-    // Faculty forwards request to a specific alumni
     public MentorshipRequest forwardToAlumni(Long requestId, Long alumniId, Long facultyId) {
         MentorshipRequest req = repo.findById(requestId)
                 .orElseThrow(() -> new RuntimeException("Request not found"));
@@ -39,43 +47,11 @@ public class MentorshipRequestService {
         req.setStatus("PendingAlumni");
         req.setFacultyForwardedAt(LocalDateTime.now());
         MentorshipRequest saved = repo.save(req);
-        notificationService.create(
-            alumniId,
-            "MENTORSHIP_REQUEST",
+        notificationService.create(alumniId, "MENTORSHIP_REQUEST",
             (saved.getStudentName() != null ? saved.getStudentName() : "A student") +
             " needs mentorship" +
-            (saved.getTopic() != null && !saved.getTopic().isBlank() ? ": " + saved.getTopic() : ".")
-        );
+            (saved.getTopic() != null && !saved.getTopic().isBlank() ? ": " + saved.getTopic() : "."));
         return saved;
-    }
-
-    public List<MentorshipRequest> getByFaculty(Long facultyId) {
-        return repo.findByFacultyId(facultyId);
-    }
-
-    public List<MentorshipRequest> getAll() {
-        return repo.findAll();
-    }
-
-    public List<MentorshipRequest> getByAlumni(Long alumniId) {
-        return repo.findByAlumniId(alumniId);
-    }
-
-    public List<MentorshipRequest> getByAlumniAndStatus(Long alumniId, String status) {
-        return repo.findByAlumniIdAndStatus(alumniId, status);
-    }
-
-    public List<MentorshipRequest> getByStudent(Long studentId) {
-        return repo.findByStudentId(studentId);
-    }
-
-    public List<MentorshipRequest> getPendingFaculty() {
-        return repo.findByStatus("PendingFaculty");
-    }
-
-    // Requests forwarded to alumni but no reply in 2 days
-    public List<MentorshipRequest> getOverdue() {
-        return repo.findOverdue(LocalDateTime.now().minusDays(2));
     }
 
     public MentorshipRequest updateStatus(Long id, String status) {
@@ -83,10 +59,28 @@ public class MentorshipRequestService {
                 .orElseThrow(() -> new RuntimeException("Mentorship request not found"));
         req.setStatus(status);
         MentorshipRequest saved = repo.save(req);
+
+        if (saved.getStudentId() != null) {
+            if ("Accepted".equals(status)) {
+                notificationService.createForRole(saved.getStudentId(), "Student", "MENTORSHIP_ACCEPTED",
+                    "✅ Your mentorship request has been accepted by an alumni!");
+            } else if ("RejectedByAlumni".equals(status)) {
+                notificationService.createForRole(saved.getStudentId(), "Student", "MENTORSHIP_REJECTED",
+                    "Your mentorship request was declined. Please try another alumni.");
+            } else if ("Completed".equals(status)) {
+                notificationService.createForRole(saved.getStudentId(), "Student", "MENTORSHIP_COMPLETED",
+                    "🎓 Your mentorship session has been marked as completed!");
+            }
+        }
         return saved;
     }
 
-    public long countAccepted(Long alumniId) {
-        return repo.countByAlumniIdAndStatus(alumniId, "Accepted");
-    }
+    public List<MentorshipRequest> getByFaculty(Long facultyId) { return repo.findByFacultyId(facultyId); }
+    public List<MentorshipRequest> getAll() { return repo.findAll(); }
+    public List<MentorshipRequest> getByAlumni(Long alumniId) { return repo.findByAlumniId(alumniId); }
+    public List<MentorshipRequest> getByAlumniAndStatus(Long alumniId, String status) { return repo.findByAlumniIdAndStatus(alumniId, status); }
+    public List<MentorshipRequest> getByStudent(Long studentId) { return repo.findByStudentId(studentId); }
+    public List<MentorshipRequest> getPendingFaculty() { return repo.findByStatus("PendingFaculty"); }
+    public List<MentorshipRequest> getOverdue() { return repo.findOverdue(LocalDateTime.now().minusDays(2)); }
+    public long countAccepted(Long alumniId) { return repo.countByAlumniIdAndStatus(alumniId, "Accepted"); }
 }

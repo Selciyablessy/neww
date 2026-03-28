@@ -1,8 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Avatar, Badge } from "@mui/material";
-import NotificationsNoneIcon from "@mui/icons-material/NotificationsNone";
-import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
-import LogoutIcon from "@mui/icons-material/Logout";
+import { Avatar } from "@mui/material";
 import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
 import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
 import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
@@ -13,6 +10,8 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useTheme } from "../context/ThemeContext";
 import { FiSun, FiMoon } from "react-icons/fi";
 import logo from "../assets/gradlink-dark.png";
+import useWebSocketNotifications, { getIcon } from "../hooks/useWebSocketNotifications";
+import useUnreadMessages from "../hooks/useUnreadMessages";
 
 const Dashboard = () => {
   const navigate = useNavigate();
@@ -22,8 +21,10 @@ const Dashboard = () => {
   const { theme, toggleTheme, colors } = useTheme();
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
-  const [notifCount, setNotifCount] = useState(0);
-  const [notifications, setNotifications] = useState([]);
+  const [showMenu, setShowMenu] = useState(false);
+  const [selectedNotif, setSelectedNotif] = useState(null);
+  const { notifications, unreadCount, markAllRead, markRead } = useWebSocketNotifications(loggedInUser?.id, "Alumni");
+  const { unreadCount: unreadMessages } = useUnreadMessages(loggedInUser?.id, "Alumni");
 
   const [profile, setProfile] = useState(null);
   const [stats, setStats] = useState({ studentsMentored: 0, postsCount: 0 });
@@ -37,12 +38,6 @@ const Dashboard = () => {
     if (!id) return;
 
     const safeJson = (r) => r.ok ? r.json() : Promise.resolve(null);
-
-    // fetch notification count
-    fetch(`http://localhost:8080/api/notifications/${id}/count`)
-      .then((r) => r.ok ? r.json() : { count: 0 })
-      .then((d) => setNotifCount(d.count || 0))
-      .catch(() => {});
 
     // Fetch all in parallel
     Promise.all([
@@ -91,18 +86,26 @@ const Dashboard = () => {
     return Math.round((filled / fields.length) * 100);
   };
 
+  const timeAgo = (dt) => {
+    if (!dt) return "";
+    const diff = Date.now() - new Date(dt).getTime();
+    const m = Math.floor(diff / 60000);
+    if (m < 1) return "Just now";
+    if (m < 60) return `${m}m ago`;
+    const h = Math.floor(m / 60);
+    if (h < 24) return `${h}h ago`;
+    return `${Math.floor(h / 24)}d ago`;
+  };
+
   const completion = calcCompletion();
 
-  const navItems = [
-    { label: "Dashboard", path: "/alumni-dashboard" },
-    { label: "Profile", path: "/alumni-profile" },
-    { label: "Career", path: "/alumni-career" },
-    { label: "Mentorship", path: "/alumni-mentorship" },
+  const allPages = [
+    { label: "Dashboard",   path: "/alumni-dashboard" },
+    { label: "Profile",     path: "/alumni-profile" },
+    { label: "Career",      path: "/alumni-career" },
     { label: "Internships", path: "/alumni-internships" },
-    { label: "Workshops", path: "/alumni-workshops" },
-    { label: "Posts", path: "/alumni-post" },
-    { label: "Directory", path: "/directory" },
-    { label: "Inbox", path: "/alumni-inbox" },
+    { label: "Workshops",   path: "/alumni-workshops" },
+    { label: "Badges",      path: "/alumni-badges" },
   ];
 
   const card = {
@@ -116,6 +119,28 @@ const Dashboard = () => {
 
   return (
     <div style={{ background: colors.bg, minHeight: "100vh", fontFamily: "Segoe UI, sans-serif" }}>
+
+      {/* NOTIFICATION FULL POPUP */}
+      {selectedNotif && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.4)", backdropFilter: "blur(4px)", zIndex: 9998, display: "flex", alignItems: "center", justifyContent: "center" }}
+          onClick={() => setSelectedNotif(null)}>
+          <div style={{ background: colors.card, borderRadius: 18, padding: "28px 30px", width: 460, boxShadow: "0 20px 60px rgba(0,0,0,0.2)", position: "relative" }}
+            onClick={e => e.stopPropagation()}>
+            <button onClick={() => setSelectedNotif(null)}
+              style={{ position: "absolute", top: 14, right: 16, background: "#F3F4F6", border: "none", borderRadius: "50%", width: 30, height: 30, cursor: "pointer", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+            <div style={{ width: 48, height: 48, borderRadius: 12, background: "#E8F4F8", display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 12 }}>{getIcon(selectedNotif.type)}</div>
+            <h3 style={{ margin: "0 0 6px", fontSize: 17, fontWeight: 700, color: colors.textPrimary }}>{selectedNotif.type?.replace(/_/g, " ")}</h3>
+            <p style={{ margin: "0 0 16px", fontSize: 13, color: colors.textSecondary }}>{timeAgo(selectedNotif.createdAt)}</p>
+            <div style={{ background: colors.bg, borderRadius: 12, padding: "16px", fontSize: 14, color: colors.textPrimary, lineHeight: 1.7, border: `1px solid ${colors.border}` }}>
+              {selectedNotif.message}
+            </div>
+            <button onClick={() => { setSelectedNotif(null); navigate("/alumni-dashboard"); }}
+              style={{ marginTop: 18, width: "100%", padding: "10px", background: "#1D546D", color: "#fff", border: "none", borderRadius: 10, fontWeight: 600, fontSize: 14, cursor: "pointer" }}>
+              Close
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* LOGOUT MODAL */}
       <AnimatePresence>
@@ -138,53 +163,114 @@ const Dashboard = () => {
 
       {/* HEADER */}
       <header style={{ background: "#041822", borderBottom: "1px solid #0a2535", position: "sticky", top: 0, zIndex: 1000 }}>
-        <div style={{ height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 40px", boxSizing: "border-box" }}>
-          <img src={logo} alt="GradLink" style={{ height: 42, objectFit: "contain", cursor: "pointer" }} onClick={() => navigate("/alumni-dashboard")} />
-          <div style={{ display: "flex", alignItems: "center", gap: 28, fontSize: 14, fontWeight: 500, marginLeft: 40, flex: 1 }}>
-            {navItems.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <span key={item.path} onClick={() => navigate(item.path)}
-                  style={{ cursor: "pointer", color: isActive ? "#5F9598" : "#E2E8F0", fontWeight: isActive ? 600 : 500, borderBottom: isActive ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: 4, transition: "all 0.2s ease" }}>
-                  {item.label}
-                </span>
-              );
-            })}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: 20 }} ref={dropdownRef}>
-    <div style={{ position: "relative", cursor: "pointer" }} onClick={() => {
-              setShowNotifications((p) => !p);
-              if (!showNotifications && notifCount > 0) {
-                fetch(`http://localhost:8080/api/notifications/${loggedInUser.id}/read-all`, { method: "PATCH" })
-                  .then(() => setNotifCount(0)).catch(() => {});
-                fetch(`http://localhost:8080/api/notifications/${loggedInUser.id}`)
-                  .then((r) => r.ok ? r.json() : [])
-                  .then((d) => setNotifications(Array.isArray(d) ? d : []))
-                  .catch(() => {});
-              }
-            }}>
-              <Badge badgeContent={notifCount || 0} color="error">
-                <NotificationsNoneIcon style={{ color: "#E2E8F0", fontSize: 24 }} />
-              </Badge>
+        <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "0 24px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between", boxSizing: "border-box" }}>
+          <img src={logo} alt="GradLink" style={{ height: 48, objectFit: "contain", cursor: "pointer" }} onClick={() => navigate("/alumni-dashboard")} />
+
+          <div style={{ display: "flex", alignItems: "center", gap: 26 }} ref={dropdownRef}>
+            {/* Outside nav: Mentorship, Posts, Directory */}
+            {[["Mentorship", "/alumni-mentorship"], ["Posts", "/alumni-post"], ["Directory", "/directory"]].map(([label, path]) => (
+              <span key={label} onClick={() => navigate(path)}
+                style={{ cursor: "pointer", fontSize: 14, color: location.pathname === path ? "#5F9598" : "#E2E8F0", fontWeight: location.pathname === path ? 600 : 500, borderBottom: location.pathname === path ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: 2, transition: "all 0.2s ease" }}>
+                {label}
+              </span>
+            ))}
+            {/* Bell */}
+            <div style={{ position: "relative" }}>
+              <div style={{ position: "relative", cursor: "pointer", padding: 6, borderRadius: 8 }} onClick={() => setShowNotifications((p) => !p)}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" strokeWidth="2">
+                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                  <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                </svg>
+                {unreadCount > 0 && (
+                  <span style={{ position: "absolute", top: -6, right: -6, background: "#EF4444", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: "50%", width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 0 2px #041822" }}>
+                    {unreadCount > 9 ? "9+" : unreadCount}
+                  </span>
+                )}
+              </div>
               {showNotifications && (
-                <div style={{ position: "absolute", top: 40, right: 0, width: 300, background: colors.card, borderRadius: 12, boxShadow: "0 8px 25px rgba(0,0,0,0.15)", padding: 16, zIndex: 999, color: colors.textPrimary }}>
-                  <p style={{ fontWeight: 700, marginBottom: 10, fontSize: 14 }}>Notifications</p>
-                  {notifications.length === 0 ? (
-                    <p style={{ fontSize: 13, color: colors.textSecondary }}>No new notifications</p>
-                  ) : notifications.slice(0, 5).map((n) => (
-                    <div key={n.id} style={{ padding: "8px 0", borderBottom: `1px solid ${colors.border}` }}>
-                      <p style={{ margin: 0, fontSize: 13, color: colors.textPrimary }}>{n.message}</p>
-                      <small style={{ color: colors.textSecondary }}>{new Date(n.createdAt).toLocaleString()}</small>
-                    </div>
-                  ))}
+                <div style={{ position: "absolute", top: 40, right: 0, width: 320, background: colors.card, borderRadius: 14, boxShadow: "0 10px 40px rgba(0,0,0,0.18)", zIndex: 999, overflow: "hidden" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "14px 16px", borderBottom: `1px solid ${colors.border}` }}>
+                    <p style={{ margin: 0, fontWeight: 700, fontSize: 14, color: colors.textPrimary }}>🔔 Notifications</p>
+                    <span onClick={() => { setShowNotifications(false); navigate("/alumni-notifications"); }}
+                      style={{ fontSize: 12, color: "#1D546D", cursor: "pointer", fontWeight: 600 }}>View All</span>
+                  </div>
+                  <div style={{ maxHeight: 320, overflowY: "auto" }}>
+                    {notifications.length === 0 ? (
+                      <p style={{ padding: "20px 16px", fontSize: 13, color: colors.textSecondary, textAlign: "center" }}>No notifications yet</p>
+                    ) : notifications.slice(0, 6).map((n) => (
+                      <div key={n.id}
+                        onClick={() => { setShowNotifications(false); setSelectedNotif(n); markRead(n.id); }}
+                        style={{ display: "flex", gap: 10, padding: "11px 16px", borderBottom: `1px solid ${colors.border}`, cursor: "pointer", background: !n.read ? "#F0F9FF" : "transparent", transition: "background 0.15s" }}
+                        onMouseEnter={e => e.currentTarget.style.background = "#F8FAFC"}
+                        onMouseLeave={e => e.currentTarget.style.background = !n.read ? "#F0F9FF" : "transparent"}>
+                        <span style={{ fontSize: 20, flexShrink: 0 }}>{getIcon(n.type)}</span>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <p style={{ margin: 0, fontSize: 13, fontWeight: n.read ? 400 : 600, color: colors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {n.message?.length > 55 ? n.message.slice(0, 55) + "..." : n.message}
+                          </p>
+                          <p style={{ margin: "2px 0 0", fontSize: 11, color: colors.textSecondary }}>{timeAgo(n.createdAt)}</p>
+                        </div>
+                        {!n.read && <span style={{ width: 8, height: 8, borderRadius: "50%", background: "#EF4444", flexShrink: 0, marginTop: 4 }} />}
+                      </div>
+                    ))}
+                  </div>
                 </div>
               )}
             </div>
-            <ChatBubbleOutlineIcon onClick={() => navigate("/alumni-inbox")} style={{ color: "#E2E8F0", cursor: "pointer", fontSize: 24 }} />
-            <div onClick={toggleTheme} style={{ cursor: "pointer", display: "flex", alignItems: "center" }}>
+
+            {/* Inbox */}
+            <div onClick={() => navigate("/alumni-inbox")} style={{ position: "relative", cursor: "pointer", padding: 6, borderRadius: 8, display: "flex", alignItems: "center" }}>
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" strokeWidth="2">
+                <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z"/>
+              </svg>
+              {unreadMessages > 0 && (
+                <span style={{ position: "absolute", top: -6, right: -6, background: "#EF4444", color: "#fff", fontSize: 10, fontWeight: 700, borderRadius: "50%", width: 18, height: 18, display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 0 0 2px #041822" }}>
+                  {unreadMessages > 9 ? "9+" : unreadMessages}
+                </span>
+              )}
+            </div>
+
+            {/* Theme toggle */}
+            <div onClick={toggleTheme} style={{ cursor: "pointer", padding: 6, borderRadius: 8 }}>
               {theme === "light" ? <FiMoon size={22} color="#E2E8F0" /> : <FiSun size={22} color="#E2E8F0" />}
             </div>
-            <LogoutIcon onClick={() => setShowLogout(true)} style={{ color: "#E2E8F0", cursor: "pointer", fontSize: 24 }} />
+
+            {/* Three-dot menu */}
+            <div style={{ position: "relative" }}>
+              <div onClick={() => setShowMenu(p => !p)}
+                style={{ cursor: "pointer", padding: "6px 8px", borderRadius: 8, display: "flex", flexDirection: "column", gap: 4, alignItems: "center", justifyContent: "center" }}
+                title="More">
+                {[0,1,2].map(i => <span key={i} style={{ width: 4, height: 4, borderRadius: "50%", background: "#E2E8F0", display: "block" }} />)}
+              </div>
+              {showMenu && (
+                <>
+                  <div style={{ position: "fixed", inset: 0, zIndex: 997 }} onClick={() => setShowMenu(false)} />
+                  <div style={{ position: "absolute", top: 40, right: 0, width: 210, background: "#fff", borderRadius: 12, boxShadow: "0 10px 40px rgba(0,0,0,0.18)", zIndex: 998, overflow: "hidden", border: "1px solid #E5E7EB" }}>
+                    {allPages.map(p => (
+                      <div key={p.path}
+                        onClick={() => { setShowMenu(false); navigate(p.path); }}
+                        style={{ padding: "11px 16px", fontSize: 13, fontWeight: location.pathname === p.path ? 700 : 500, color: location.pathname === p.path ? "#1D546D" : "#0F0E0E", background: location.pathname === p.path ? "#F0F9FF" : "transparent", cursor: "pointer", borderBottom: "1px solid #F3F4F6" }}
+                        onMouseEnter={e => e.currentTarget.style.background = "#F8FAFC"}
+                        onMouseLeave={e => e.currentTarget.style.background = location.pathname === p.path ? "#F0F9FF" : "transparent"}>
+                        {p.label}
+                      </div>
+                    ))}
+                    <div
+                      onClick={() => { setShowMenu(false); setShowLogout(true); }}
+                      style={{ padding: "11px 16px", fontSize: 13, fontWeight: 500, color: "#EF4444", background: "transparent", cursor: "pointer", borderTop: "1px solid #E5E7EB", display: "flex", alignItems: "center", gap: 8 }}
+                      onMouseEnter={e => e.currentTarget.style.background = "#FEF2F2"}
+                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#EF4444" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                        <polyline points="16 17 21 12 16 7"/>
+                        <line x1="21" y1="12" x2="9" y2="12"/>
+                      </svg>
+                      Logout
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </header>
@@ -259,6 +345,7 @@ const Dashboard = () => {
               { label: "Post Opportunity", path: "/alumni-internships" },
               { label: "My Workshops", path: "/alumni-workshops" },
               { label: "My Posts", path: "/alumni-post" },
+              { label: "🏅 My Badges", path: "/alumni-badges" },
             ].map((l) => (
               <div key={l.path} onClick={() => navigate(l.path)}
                 style={{ padding: "8px 0", borderBottom: `1px solid ${colors.border}`, fontSize: 13, color: "#1D546D", cursor: "pointer", fontWeight: 500 }}>

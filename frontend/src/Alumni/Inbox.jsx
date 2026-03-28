@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiBell, FiSearch, FiSend } from "react-icons/fi";
+import { FiSearch, FiSend } from "react-icons/fi";
 import { FiSun, FiMoon } from "react-icons/fi";
 import { useTheme } from "../context/ThemeContext";
-import logo from "../assets/gradlink-dark.png";
+import useUnreadMessages from "../hooks/useUnreadMessages";
+import useWebSocketNotifications from "../hooks/useWebSocketNotifications";
+import AlumniHeader from "./AlumniHeader";
 
 const AlumniInbox = () => {
   const navigate = useNavigate();
@@ -25,12 +27,15 @@ const AlumniInbox = () => {
   const [acceptedFaculty, setAcceptedFaculty] = useState([]);
   const [mentorStudents, setMentorStudents] = useState([]); // students with accepted mentorship
   const [selectedUser, setSelectedUser] = useState(null);
+  const selectedUserRef = useRef(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
   const messagesEndRef = useRef(null);
 
   const alumni = JSON.parse(localStorage.getItem("user") || "{}");
+  const { unreadCount: unreadMessages, perUserUnread, markConversationRead } = useUnreadMessages(alumni.id, "Alumni");
+  useWebSocketNotifications(alumni.id, "Alumni");
 
   // Fetch all faculty for name lookup + accepted mentorship students
   useEffect(() => {
@@ -98,6 +103,13 @@ const AlumniInbox = () => {
     return () => clearInterval(interval);
   }, [alumni.id]);
 
+  useEffect(() => { selectedUserRef.current = selectedUser; }, [selectedUser]);
+
+  // Mark conversation read when user is selected
+  useEffect(() => {
+    if (selectedUser) markConversationRead(selectedUser.id, selectedUser.chatRole);
+  }, [selectedUser]);
+
   // Poll messages
   useEffect(() => {
     if (!selectedUser) return;
@@ -111,10 +123,11 @@ const AlumniInbox = () => {
   }, [messages]);
 
   const fetchMessages = () => {
-    if (!selectedUser) return;
-    const url = selectedUser.chatRole === "Student"
-      ? `http://localhost:8080/api/chat/alumni-conversation?alumniId=${alumni.id}&userId=${selectedUser.id}&userRole=Student`
-      : `http://localhost:8080/api/chat/faculty-conversation?facultyId=${selectedUser.id}&userId=${alumni.id}&userRole=Alumni`;
+    const u = selectedUserRef.current;
+    if (!u) return;
+    const url = u.chatRole === "Student"
+      ? `http://localhost:8080/api/chat/alumni-conversation?alumniId=${alumni.id}&userId=${u.id}&userRole=Student`
+      : `http://localhost:8080/api/chat/faculty-conversation?facultyId=${u.id}&userId=${alumni.id}&userRole=Alumni`;
     fetch(url)
       .then((r) => r.ok ? r.json() : [])
       .then(d => setMessages(Array.isArray(d) ? d : []))
@@ -138,17 +151,26 @@ const AlumniInbox = () => {
   };
 
   const sendMessage = async () => {
-    if (!input.trim() || !selectedUser) return;
-    const body = selectedUser.chatRole === "Student"
-      ? { alumniId: alumni.id, userId: selectedUser.id, userRole: "Student", message: input.trim(), senderType: "Alumni" }
-      : { facultyId: selectedUser.id, userId: alumni.id, userRole: "Alumni", message: input.trim(), senderType: "Alumni" };
-    await fetch("http://localhost:8080/api/chat/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const u = selectedUserRef.current;
+    if (!input.trim() || !u) return;
+    const text = input.trim();
     setInput("");
-    fetchMessages();
+    const optimistic = { id: `opt-${Date.now()}`, message: text, senderType: "Alumni", sentAt: new Date().toISOString() };
+    setMessages(prev => [...prev, optimistic]);
+    const body = u.chatRole === "Student"
+      ? { alumniId: alumni.id, userId: u.id, userRole: "Student", message: text, senderType: "Alumni" }
+      : { facultyId: u.id, userId: alumni.id, userRole: "Alumni", message: text, senderType: "Alumni" };
+    try {
+      await fetch("http://localhost:8080/api/chat/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      fetchMessages();
+    } catch (err) {
+      console.error(err);
+      setMessages(prev => prev.filter(m => m.id !== optimistic.id));
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -168,16 +190,6 @@ const AlumniInbox = () => {
     .filter(Boolean)
     .filter((u, i, arr) => arr.findIndex(x => x.id === u.id) === i) // dedupe
     .filter((u) => u.name.toLowerCase().includes(search.toLowerCase()));
-
-  const navLinks = [
-    { label: "Dashboard", path: "/alumni-dashboard" },
-    { label: "Profile", path: "/alumni-profile" },
-    { label: "Career", path: "/alumni-career" },
-    { label: "Mentorship", path: "/alumni-mentorship" },
-    { label: "Posts", path: "/alumni-post" },
-    { label: "Directory", path: "/directory" },
-    { label: "Inbox", path: "/alumni-inbox" },
-  ];
 
   return (
     <div style={{ height: "100vh", background: themeColors.bg, display: "flex", flexDirection: "column", fontFamily: "Segoe UI, sans-serif" }}>
@@ -207,34 +219,7 @@ const AlumniInbox = () => {
       </AnimatePresence>
 
       {/* Header */}
-      <header style={{ background: "#041822", borderBottom: "1px solid #0a2535", flexShrink: 0 }}>
-        <div style={{ height: "64px", display: "flex", alignItems: "center", justifyContent: "space-between", padding: "0 40px" }}>
-          <img src={logo} alt="GradLink" style={{ height: "42px", objectFit: "contain", cursor: "pointer" }} onClick={() => navigate("/alumni-dashboard")} />
-          <div style={{ display: "flex", alignItems: "center", gap: "28px", fontSize: "14px", fontWeight: 500 }}>
-            {navLinks.map((item) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <span key={item.path} onClick={() => navigate(item.path)}
-                  style={{ cursor: "pointer", color: isActive ? "#5F9598" : "#E2E8F0", fontWeight: isActive ? 600 : 500, borderBottom: isActive ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: "4px", transition: "all 0.2s ease", position: "relative" }}>
-                  {item.label}
-                  {item.label === "Inbox" && pendingRequests.length > 0 && (
-                    <span style={{ position: "absolute", top: "-8px", right: "-10px", background: "#EF4444", color: "#fff", fontSize: "10px", fontWeight: "700", borderRadius: "50%", width: "18px", height: "18px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                      {pendingRequests.length}
-                    </span>
-                  )}
-                </span>
-              );
-            })}
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "20px" }}>
-            <div onClick={toggleTheme} style={{ cursor: "pointer" }}>
-              {theme === "light" ? <FiMoon size={22} color="#E2E8F0" /> : <FiSun size={22} color="#E2E8F0" />}
-            </div>
-            <FiBell size={22} color="#E2E8F0" style={{ cursor: "pointer" }} />
-            <span onClick={() => setShowLogout(true)} style={{ cursor: "pointer", color: "#E2E8F0", fontSize: "14px" }}>Logout</span>
-          </div>
-        </div>
-      </header>
+      <AlumniHeader />
 
       {/* Chat Layout */}
       <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", flex: 1, overflow: "hidden" }}>
@@ -286,18 +271,29 @@ const AlumniInbox = () => {
                 <p style={{ margin: 0, padding: "10px 16px 6px", fontSize: "11px", fontWeight: "700", color: "#10B981", textTransform: "uppercase", letterSpacing: "0.5px", background: themeColors.bg }}>My Mentees</p>
                 {mentorStudentList.map((u) => {
                   const isSelected = selectedUser?.id === u.id && selectedUser?.chatRole === "Student";
+                  const unread = perUserUnread[`Student-${u.id}`] || 0;
                   return (
                     <div key={`student-${u.id}`} onClick={() => setSelectedUser({ ...u, chatRole: "Student" })}
-                      style={{ padding: "12px 16px", cursor: "pointer", borderBottom: `1px solid ${themeColors.border}`, background: isSelected ? (theme === "dark" ? "#1a2a3a" : "#F0FDF4") : themeColors.card, borderLeft: isSelected ? "3px solid #10B981" : "3px solid transparent" }}>
+                      style={{ padding: "10px 16px", cursor: "pointer", borderBottom: `1px solid ${themeColors.border}`, background: isSelected ? (theme === "dark" ? "#1a2a3a" : "#F0FDF4") : unread > 0 ? (theme === "dark" ? "#0d1f0d" : "#F0FDF4") : themeColors.card, borderLeft: isSelected ? "3px solid #10B981" : unread > 0 ? "3px solid #25D366" : "3px solid transparent" }}>
                       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                        <div style={{ width: "36px", height: "36px", borderRadius: "50%", background: "#10B98120", color: "#10B981", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "14px", flexShrink: 0 }}>
-                          {u.name.charAt(0).toUpperCase()}
+                        <div style={{ position: "relative", flexShrink: 0 }}>
+                          <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#10B98120", color: "#10B981", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
+                            {u.name.charAt(0).toUpperCase()}
+                          </div>
+                          {unread > 0 && (
+                            <span style={{ position: "absolute", top: "-3px", right: "-3px", minWidth: "18px", height: "18px", borderRadius: "9px", background: "#25D366", color: "#fff", fontSize: "10px", fontWeight: "800", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", boxShadow: `0 0 0 2px ${themeColors.card}` }}>
+                              {unread > 99 ? "99+" : unread}
+                            </span>
+                          )}
                         </div>
-                        <div style={{ minWidth: 0 }}>
-                          <p style={{ margin: 0, fontWeight: "600", fontSize: "13px", color: themeColors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
-                          <p style={{ margin: 0, fontSize: "11px", color: themeColors.textSecondary }}>Mentee · {u.department || ""}</p>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                            <p style={{ margin: 0, fontWeight: unread > 0 ? "700" : "600", fontSize: "13px", color: themeColors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "140px" }}>{u.name}</p>
+                          </div>
+                          <p style={{ margin: 0, fontSize: "11px", color: unread > 0 ? "#25D366" : themeColors.textSecondary, fontWeight: unread > 0 ? "600" : "400", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                            {unread > 0 ? `${unread} new message${unread > 1 ? "s" : ""}` : `Mentee · ${u.department || ""}`}
+                          </p>
                         </div>
-                        <span style={{ marginLeft: "auto", padding: "2px 7px", borderRadius: "10px", fontSize: "10px", fontWeight: "600", background: "#10B98120", color: "#10B981", flexShrink: 0 }}>Student</span>
                       </div>
                     </div>
                   );
@@ -315,18 +311,27 @@ const AlumniInbox = () => {
               </p>
             ) : acceptedList.map((u) => {
               const isSelected = selectedUser?.id === u.id && selectedUser?.chatRole !== "Student";
+              const unread = perUserUnread[`Faculty-${u.id}`] || 0;
               return (
                 <div key={u.id} onClick={() => setSelectedUser({ ...u, chatRole: "Faculty" })}
-                  style={{ padding: "14px 16px", cursor: "pointer", borderBottom: `1px solid ${themeColors.border}`, background: isSelected ? (theme === "dark" ? "#1a2a3a" : "#EFF6FF") : themeColors.card, borderLeft: isSelected ? "3px solid #1D546D" : "3px solid transparent" }}>
+                  style={{ padding: "10px 16px", cursor: "pointer", borderBottom: `1px solid ${themeColors.border}`, background: isSelected ? (theme === "dark" ? "#1a2a3a" : "#EFF6FF") : unread > 0 ? (theme === "dark" ? "#0d1a2a" : "#EFF6FF") : themeColors.card, borderLeft: isSelected ? "3px solid #1D546D" : unread > 0 ? "3px solid #25D366" : "3px solid transparent" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <div style={{ width: "38px", height: "38px", borderRadius: "50%", background: "#1D546D20", color: "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "15px", flexShrink: 0 }}>
-                      {u.name.charAt(0).toUpperCase()}
+                    <div style={{ position: "relative", flexShrink: 0 }}>
+                      <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: "#1D546D20", color: "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
+                        {u.name.charAt(0).toUpperCase()}
+                      </div>
+                      {unread > 0 && (
+                        <span style={{ position: "absolute", top: "-3px", right: "-3px", minWidth: "18px", height: "18px", borderRadius: "9px", background: "#25D366", color: "#fff", fontSize: "10px", fontWeight: "800", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", boxShadow: `0 0 0 2px ${themeColors.card}` }}>
+                          {unread > 99 ? "99+" : unread}
+                        </span>
+                      )}
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                      <p style={{ margin: 0, fontWeight: "600", fontSize: "14px", color: themeColors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
-                      <p style={{ margin: 0, fontSize: "12px", color: themeColors.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.email}</p>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <p style={{ margin: 0, fontWeight: unread > 0 ? "700" : "600", fontSize: "14px", color: themeColors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
+                      <p style={{ margin: 0, fontSize: "12px", color: unread > 0 ? "#25D366" : themeColors.textSecondary, fontWeight: unread > 0 ? "600" : "400", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {unread > 0 ? `${unread} new message${unread > 1 ? "s" : ""}` : u.email}
+                      </p>
                     </div>
-                    <span style={{ marginLeft: "auto", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600", background: "#1D546D20", color: "#1D546D", flexShrink: 0 }}>Faculty</span>
                   </div>
                 </div>
               );
@@ -350,34 +355,56 @@ const AlumniInbox = () => {
             </div>
           ) : (
             <>
+              {/* Chat Window Header with unread count */}
               <div style={{ padding: "14px 20px", background: themeColors.card, borderBottom: `1px solid ${themeColors.border}`, display: "flex", alignItems: "center", gap: "12px" }}>
                 <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: selectedUser.chatRole === "Student" ? "#10B98120" : "#1D546D20", color: selectedUser.chatRole === "Student" ? "#10B981" : "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
                   {selectedUser.name.charAt(0).toUpperCase()}
                 </div>
-                <div>
+                <div style={{ flex: 1 }}>
                   <p style={{ margin: 0, fontWeight: "600", fontSize: "15px", color: themeColors.textPrimary }}>{selectedUser.name}</p>
                   <p style={{ margin: 0, fontSize: "12px", color: themeColors.textSecondary }}>
                     {selectedUser.email || selectedUser.department || ""} · {selectedUser.chatRole === "Student" ? "Mentee" : "Faculty"}
                   </p>
                 </div>
+                {(() => { const k = selectedUser.chatRole === "Student" ? `Student-${selectedUser.id}` : `Faculty-${selectedUser.id}`; const c = perUserUnread[k] || 0; return c > 0 ? <span style={{ background: "#EF4444", color: "#fff", fontSize: "11px", fontWeight: "700", borderRadius: "12px", padding: "3px 10px" }}>{c} unread</span> : null; })()}
               </div>
 
               <div style={{ flex: 1, overflowY: "auto", padding: "20px", display: "flex", flexDirection: "column", gap: "10px" }}>
                 {messages.length === 0 ? (
                   <p style={{ textAlign: "center", color: themeColors.textSecondary, fontSize: "13px", marginTop: "40px" }}>No messages yet. Say hello! 👋</p>
-                ) : messages.map((msg) => {
-                  const isAlumni = msg.senderType === "Alumni";
-                  return (
-                    <div key={msg.id} style={{ display: "flex", justifyContent: isAlumni ? "flex-end" : "flex-start" }}>
-                      <div style={{ maxWidth: "65%", padding: "10px 14px", borderRadius: isAlumni ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: isAlumni ? "#1D546D" : themeColors.card, color: isAlumni ? "#fff" : themeColors.textPrimary, boxShadow: "0 1px 4px rgba(0,0,0,0.08)", fontSize: "14px", lineHeight: "1.5" }}>
-                        <p style={{ margin: 0 }}>{msg.message}</p>
-                        <p style={{ margin: "4px 0 0", fontSize: "11px", opacity: 0.7, textAlign: "right" }}>
-                          {new Date(msg.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
+                ) : (() => {
+                  const unreadKey = selectedUser.chatRole === "Student" ? `Student-${selectedUser.id}` : `Faculty-${selectedUser.id}`;
+                  const unreadCount = perUserUnread[unreadKey] || 0;
+                  const firstUnreadIdx = unreadCount > 0 ? messages.length - unreadCount : -1;
+                  return messages.map((msg, idx) => {
+                    const isAlumni = msg.senderType === "Alumni";
+                    const isRead = msg.read;
+                    return (
+                      <React.Fragment key={msg.id}>
+                        {idx === firstUnreadIdx && (
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 0" }}>
+                            <div style={{ flex: 1, height: 1, background: "#EF4444", opacity: 0.4 }} />
+                            <span style={{ fontSize: 11, fontWeight: 700, color: "#EF4444", whiteSpace: "nowrap" }}>{unreadCount} unread message{unreadCount > 1 ? "s" : ""}</span>
+                            <div style={{ flex: 1, height: 1, background: "#EF4444", opacity: 0.4 }} />
+                          </div>
+                        )}
+                        <div style={{ display: "flex", justifyContent: isAlumni ? "flex-end" : "flex-start" }}>
+                          <div style={{ maxWidth: "65%", padding: "10px 14px", borderRadius: isAlumni ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: isAlumni ? "#1D546D" : themeColors.card, color: isAlumni ? "#fff" : themeColors.textPrimary, boxShadow: "0 1px 4px rgba(0,0,0,0.08)", fontSize: "14px", lineHeight: "1.5" }}>
+                            <p style={{ margin: 0 }}>{msg.message}</p>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4, marginTop: 4 }}>
+                              <span style={{ fontSize: "11px", opacity: 0.7 }}>{new Date(msg.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                              {isAlumni && (
+                                <span style={{ fontSize: 12, color: isRead ? "#60CFFF" : "rgba(255,255,255,0.5)" }} title={isRead ? "Seen" : "Sent"}>
+                                  {isRead ? "✓✓" : "✓"}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </React.Fragment>
+                    );
+                  });
+                })()}
                 <div ref={messagesEndRef} />
               </div>
 
@@ -386,8 +413,8 @@ const AlumniInbox = () => {
                   placeholder={`Message ${selectedUser.name}...`}
                   style={{ flex: 1, padding: "10px 14px", borderRadius: "10px", border: `1px solid ${themeColors.border}`, fontSize: "14px", resize: "none", outline: "none", fontFamily: "Segoe UI, sans-serif", lineHeight: "1.5", background: themeColors.bg, color: themeColors.textPrimary }} />
                 <button onClick={sendMessage} disabled={!input.trim()}
-                  style={{ padding: "10px 16px", background: input.trim() ? "#1D546D" : "#E5E7EB", color: input.trim() ? "#fff" : "#9CA3AF", border: "none", borderRadius: "10px", cursor: input.trim() ? "pointer" : "not-allowed", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600", fontSize: "14px" }}>
-                  <FiSend size={16} /> Send
+                  style={{ width: "44px", height: "44px", borderRadius: "50%", background: input.trim() ? "#1D546D" : "#E5E7EB", border: "none", cursor: input.trim() ? "pointer" : "not-allowed", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.2s" }}>
+                  <FiSend size={18} color={input.trim() ? "#fff" : "#9CA3AF"} />
                 </button>
               </div>
             </>

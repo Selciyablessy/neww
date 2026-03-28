@@ -1,11 +1,9 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
 import logoLight from "../assets/gradlink-dark.png";
-import {
-  FiEye, FiTrash2, FiPlus, FiUsers, FiCalendar, FiUserCheck,
-  FiBarChart2, FiUser, FiBookOpen, FiX, FiUpload, FiShare2, FiSend, FiSearch,
-} from "react-icons/fi";
+import { FiEye, FiTrash2, FiPlus, FiX, FiUpload, FiShare2, FiSend, FiSearch, FiUsers } from "react-icons/fi";
+import FacultyHeader from "./FacultyHeader";
 
 const EVENT_TYPES = ["Workshop", "Webinar", "Seminar", "Meet", "Other"];
 
@@ -16,7 +14,6 @@ const EMPTY_FORM = {
 
 const ManageEvents = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { colors } = useTheme();
 
   const [search, setSearch] = useState("");
@@ -70,15 +67,6 @@ const ManageEvents = () => {
     const matchDate = !dateFilter || e.date === dateFilter;
     return matchSearch && matchType && matchDate;
   });
-
-  const navItems = [
-    { label: "Manage Students", icon: <FiBookOpen size={16} />, path: "/manage-students" },
-    { label: "Alumni Interaction", icon: <FiUsers size={16} />, path: "/alumni-interaction" },
-    { label: "Manage Events", icon: <FiCalendar size={16} />, path: "/manage-events" },
-    { label: "Mentorship Panel", icon: <FiUserCheck size={16} />, path: "/mentorship" },
-    { label: "Reports & Analytics", icon: <FiBarChart2 size={16} />, path: "/reports" },
-    { label: "Faculty Profile", icon: <FiUser size={16} />, path: "/faculty-profile" },
-  ];
 
   const handlePosterChange = (e) => {
     const file = e.target.files[0];
@@ -273,23 +261,7 @@ const ManageEvents = () => {
 
   return (
     <div style={{ fontFamily: "Segoe UI, sans-serif", background: colors.bg, minHeight: "100vh" }}>
-
-      {/* ── HEADER ── */}
-      <header style={{ background: "#041822", borderBottom: `1px solid ${colors.border}` }}>
-        <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "0 24px", height: "64px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <img src={logoLight} alt="GradLink" style={{ height: "48px", cursor: "pointer" }} onClick={() => navigate("/faculty-dashboard")} />
-          <nav style={{ display: "flex", alignItems: "center", gap: "26px", fontSize: "14px", fontWeight: "500" }}>
-            {navItems.map((item, i) => {
-              const isActive = location.pathname === item.path;
-              return (
-                <div key={i} onClick={() => navigate(item.path)} style={{ display: "flex", alignItems: "center", gap: "8px", cursor: "pointer", color: isActive ? colors.accent : "#E2E8F0", fontWeight: isActive ? "600" : "500", borderBottom: isActive ? `2px solid ${colors.accent}` : "2px solid transparent", paddingBottom: "4px", transition: "all 0.2s ease" }}>
-                  {item.icon}<span>{item.label}</span>
-                </div>
-              );
-            })}
-          </nav>
-        </div>
-      </header>
+      <FacultyHeader />
 
       {/* ── MAIN ── */}
       <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "28px 24px 40px" }}>

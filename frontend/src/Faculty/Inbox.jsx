@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { FiBell, FiSearch, FiSend, FiUsers, FiX } from "react-icons/fi";
+import { FiSearch, FiSend, FiUsers, FiX } from "react-icons/fi";
 import { useTheme } from "../context/ThemeContext";
-import logo from "../assets/gradlink-dark.png";
-
-import useFacultyNotifications from "./useFacultyNotifications";
+import FacultyHeader from "./FacultyHeader";
+import useUnreadMessages from "../hooks/useUnreadMessages";
 
 const Inbox = () => {
   const navigate = useNavigate();
@@ -13,6 +12,7 @@ const Inbox = () => {
   const [showLogout, setShowLogout] = useState(false);
   const [users, setUsers] = useState([]);
   const [selectedUser, setSelectedUser] = useState(null);
+  const selectedUserRef = useRef(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState("");
   const [search, setSearch] = useState("");
@@ -27,7 +27,7 @@ const Inbox = () => {
   const [contextMenu, setContextMenu] = useState(null);
 
   const faculty = JSON.parse(localStorage.getItem("user") || "{}");
-  const { unreadCount: notifCount } = useFacultyNotifications(faculty.id);
+  const { perUserUnread, markConversationRead } = useUnreadMessages(faculty.id, "Faculty");
 
   const roleColor = (role) => {
     switch (role) {
@@ -36,6 +36,14 @@ const Inbox = () => {
       default:        return { bg: "#E5E7EB",   color: "#6B7280" };
     }
   };
+
+  // Keep ref in sync so fetchMessages never has a stale closure
+  useEffect(() => { selectedUserRef.current = selectedUser; }, [selectedUser]);
+
+  // Mark conversation read when user is selected
+  useEffect(() => {
+    if (selectedUser) markConversationRead(selectedUser.id, selectedUser.role);
+  }, [selectedUser]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -57,27 +65,40 @@ const Inbox = () => {
   }, [messages, selectedGroup]);
 
   const fetchMessages = () => {
-    fetch(`http://localhost:8080/api/chat/faculty-conversation?facultyId=${faculty.id}&userId=${selectedUser.id}&userRole=${selectedUser.role}`)
+    const u = selectedUserRef.current;
+    if (!u) return;
+    fetch(`http://localhost:8080/api/chat/faculty-conversation?facultyId=${faculty.id}&userId=${u.id}&userRole=${u.role}`)
       .then((r) => r.ok ? r.json() : [])
       .then(d => setMessages(Array.isArray(d) ? d : []))
       .catch(console.error);
   };
 
   const sendMessage = async () => {
-    if (!input.trim() || !selectedUser) return;
-    await fetch("http://localhost:8080/api/chat/send", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        facultyId: faculty.id,
-        userId: selectedUser.id,
-        userRole: selectedUser.role,
-        message: input.trim(),
-        senderType: "Faculty",
-      }),
-    });
+    const u = selectedUserRef.current;
+    if (!input.trim() || !u) return;
+    const text = input.trim();
     setInput("");
-    fetchMessages();
+    // Optimistically show the message immediately
+    const optimistic = { id: `opt-${Date.now()}`, message: text, senderType: "Faculty", sentAt: new Date().toISOString() };
+    setMessages(prev => [...prev, optimistic]);
+    try {
+      await fetch("http://localhost:8080/api/chat/send", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          facultyId: faculty.id,
+          userId: u.id,
+          userRole: u.role,
+          message: text,
+          senderType: "Faculty",
+        }),
+      });
+      fetchMessages();
+    } catch (err) {
+      console.error(err);
+      // Remove optimistic message on failure
+      setMessages(prev => prev.filter(m => m.id !== optimistic.id));
+    }
   };
 
   const handleKeyDown = (e) => {
@@ -145,7 +166,9 @@ const Inbox = () => {
     <div style={{ height: "100vh", background: themeColors.bg, display: "flex", flexDirection: "column", fontFamily: "Segoe UI, sans-serif" }}
       onClick={() => contextMenu && setContextMenu(null)}>
 
-      {/* Context Menu */}
+      <FacultyHeader />
+
+      {/* Context Menu */}}
       {contextMenu && (
         <div style={{ position: "fixed", top: contextMenu.y, left: contextMenu.x, zIndex: 99999, background: "#fff", borderRadius: "10px", boxShadow: "0 8px 24px rgba(0,0,0,0.15)", border: "1px solid #E2E8F0", minWidth: "170px", overflow: "hidden" }}
           onClick={(e) => e.stopPropagation()}>
@@ -184,8 +207,7 @@ const Inbox = () => {
                 <h3 style={{ margin: 0, color: themeColors.textPrimary, fontSize: "17px" }}>Create Group</h3>
                 <FiX size={20} style={{ cursor: "pointer", color: themeColors.textSecondary }} onClick={() => { setShowCreateGroup(false); setGroupName(""); setGroupMembers([]); }} />
               </div>
-              <input
-                type="text" placeholder="Group name..." value={groupName} onChange={(e) => setGroupName(e.target.value)}
+              <input type="text" placeholder="Group name..." value={groupName} onChange={(e) => setGroupName(e.target.value)}
                 style={{ padding: "9px 12px", borderRadius: "8px", border: `1px solid ${themeColors.border}`, fontSize: "14px", marginBottom: "14px", background: themeColors.bg, color: themeColors.textPrimary, outline: "none" }}
               />
               <p style={{ margin: "0 0 8px", fontSize: "13px", fontWeight: "600", color: themeColors.textSecondary }}>Select Members ({groupMembers.length} selected)</p>
@@ -195,8 +217,7 @@ const Inbox = () => {
                   const selected = groupMembers.find((m) => m.id === u.id && m.role === u.role);
                   return (
                     <div key={`${u.role}-${u.id}`} onClick={() => toggleGroupMember(u)}
-                      style={{ padding: "10px 14px", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px", borderBottom: `1px solid ${themeColors.border}`,
-                        background: selected ? (themeColors.bg === "#F4F7FA" ? "#EFF6FF" : "#1a2a3a") : "transparent" }}>
+                      style={{ padding: "10px 14px", cursor: "pointer", display: "flex", alignItems: "center", gap: "10px", borderBottom: `1px solid ${themeColors.border}`, background: selected ? (themeColors.bg === "#F4F7FA" ? "#EFF6FF" : "#1a2a3a") : "transparent" }}>
                       <div style={{ width: "32px", height: "32px", borderRadius: "50%", background: rc.bg, color: rc.color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "13px", flexShrink: 0 }}>
                         {u.name.charAt(0).toUpperCase()}
                       </div>
@@ -217,55 +238,6 @@ const Inbox = () => {
           </motion.div>
         )}
       </AnimatePresence>
-
-      {/* Logout Modal */}
-      <AnimatePresence>
-        {showLogout && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            style={{ position: "fixed", inset: 0, background: "rgba(6,30,41,0.45)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
-            <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }}
-              style={{ background: "#fff", padding: "28px 30px", borderRadius: "12px", width: "340px", textAlign: "center", boxShadow: "0 14px 35px rgba(6,30,41,0.15)", border: `1px solid ${themeColors.border}` }}>
-              <div style={{ width: "50px", height: "50px", borderRadius: "12px", background: "#F3F4F4", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", fontSize: "20px" }}>⎋</div>
-              <h3 style={{ color: "#041822", marginBottom: "6px", fontSize: "18px", fontWeight: "600" }}>Confirm Logout</h3>
-              <p style={{ fontSize: "13.5px", color: "#6B7280", marginBottom: "24px", lineHeight: "1.6" }}>You are about to logout from the Faculty Portal.</p>
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button onClick={() => setShowLogout(false)} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: `1px solid ${themeColors.border}`, background: "#fff", cursor: "pointer" }}>Cancel</button>
-                <button onClick={() => navigate("/login")} style={{ flex: 1, padding: "10px", borderRadius: "8px", border: "none", backgroundColor: "#1D546D", color: "white", fontWeight: "600", cursor: "pointer" }}>Logout</button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Header */}
-      <header style={{ background: "#041822", borderBottom: `1px solid ${themeColors.border}` }}>
-        <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "0 24px", height: "64px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-          <div onClick={() => navigate("/faculty-dashboard")} style={{ display: "flex", alignItems: "center", cursor: "pointer" }}>
-            <img src={logo} alt="GradLink" style={{ height: "48px", width: "auto", objectFit: "contain" }} />
-          </div>
-          <div style={{ display: "flex", alignItems: "center", gap: "26px", fontSize: "14px", fontWeight: "500", color: "#E2E8F0" }}>
-            <span style={{ cursor: "pointer" }} onClick={() => navigate("/manage-students")}>Students</span>
-            <span style={{ cursor: "pointer" }} onClick={() => navigate("/alumni-interaction")}>Alumni</span>
-            <span style={{ cursor: "pointer", color: "#5F9598", fontWeight: "600" }}>Inbox</span>
-            <div onClick={toggleTheme} style={{ cursor: "pointer", padding: "6px", borderRadius: "8px" }}>
-              {theme === "dark" ? (
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" strokeWidth="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-              ) : (
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" strokeWidth="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-              )}
-            </div>
-            <div onClick={() => navigate("/notifications")} style={{ position: "relative", cursor: "pointer", padding: "6px", borderRadius: "8px" }}>
-              <FiBell size={22} color="#E2E8F0" />
-              {notifCount > 0 && (
-                <span style={{ position: "absolute", top: "-6px", right: "-6px", background: "#EF4444", color: "#fff", fontSize: "10px", fontWeight: "700", borderRadius: "50%", width: "18px", height: "18px", display: "flex", alignItems: "center", justifyContent: "center" }}>
-                  {notifCount > 4 ? "4+" : notifCount}
-                </span>
-              )}
-            </div>
-            <span onClick={() => setShowLogout(true)} style={{ cursor: "pointer", color: "#5F9598", fontWeight: 600 }}>Logout</span>
-          </div>
-        </div>
-      </header>
 
       {/* Chat Layout */}
       <div style={{ display: "grid", gridTemplateColumns: "320px 1fr", flex: 1, overflow: "hidden" }}>
@@ -328,20 +300,29 @@ const Inbox = () => {
             ) : filteredUsers.map((u) => {
               const rc = roleColor(u.role);
               const isSelected = selectedUser?.id === u.id && selectedUser?.role === u.role;
+              const unread = perUserUnread[`${u.role}-${u.id}`] || 0;
               return (
                 <div key={`${u.role}-${u.id}`} onClick={() => { setSelectedUser(u); setSelectedGroup(null); }}
-                  style={{ padding: "14px 16px", cursor: "pointer", borderBottom: `1px solid ${themeColors.border}`,
-                    background: isSelected ? (themeColors.bg === "#F4F7FA" ? "#EFF6FF" : "#1a2a3a") : themeColors.card,
-                    borderLeft: isSelected ? "3px solid #1D546D" : "3px solid transparent" }}>
+                  style={{ padding: "10px 16px", cursor: "pointer", borderBottom: `1px solid ${themeColors.border}`,
+                    background: isSelected ? (themeColors.bg === "#F4F7FA" ? "#EFF6FF" : "#1a2a3a") : unread > 0 ? (themeColors.bg === "#F4F7FA" ? "#F0FDF4" : "#0d1f0d") : themeColors.card,
+                    borderLeft: isSelected ? "3px solid #1D546D" : unread > 0 ? "3px solid #25D366" : "3px solid transparent" }}>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <div style={{ width: "38px", height: "38px", borderRadius: "50%", background: rc.bg, color: rc.color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "15px", flexShrink: 0 }}>
-                      {u.name.charAt(0).toUpperCase()}
+                    <div style={{ position: "relative", flexShrink: 0 }}>
+                      <div style={{ width: "42px", height: "42px", borderRadius: "50%", background: rc.bg, color: rc.color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
+                        {u.name.charAt(0).toUpperCase()}
+                      </div>
+                      {unread > 0 && (
+                        <span style={{ position: "absolute", top: "-3px", right: "-3px", minWidth: "18px", height: "18px", borderRadius: "9px", background: "#25D366", color: "#fff", fontSize: "10px", fontWeight: "800", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 4px", boxShadow: `0 0 0 2px ${themeColors.card}` }}>
+                          {unread > 99 ? "99+" : unread}
+                        </span>
+                      )}
                     </div>
-                    <div style={{ minWidth: 0 }}>
-                      <p style={{ margin: 0, fontWeight: "600", fontSize: "14px", color: themeColors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
-                      <p style={{ margin: 0, fontSize: "12px", color: themeColors.textSecondary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.email}</p>
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <p style={{ margin: 0, fontWeight: unread > 0 ? "700" : "600", fontSize: "14px", color: themeColors.textPrimary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{u.name}</p>
+                      <p style={{ margin: 0, fontSize: "12px", color: unread > 0 ? "#25D366" : themeColors.textSecondary, fontWeight: unread > 0 ? "600" : "400", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+                        {unread > 0 ? `${unread} new message${unread > 1 ? "s" : ""}` : u.email}
+                      </p>
                     </div>
-                    <span style={{ marginLeft: "auto", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: "600", background: rc.bg, color: rc.color, flexShrink: 0 }}>{u.role}</span>
                   </div>
                 </div>
               );
@@ -386,8 +367,8 @@ const Inbox = () => {
                   placeholder={`Message ${selectedGroup.name}...`}
                   style={{ flex: 1, padding: "10px 14px", borderRadius: "10px", border: `1px solid ${themeColors.border}`, fontSize: "14px", resize: "none", outline: "none", fontFamily: "Segoe UI, sans-serif", lineHeight: "1.5", background: themeColors.bg, color: themeColors.textPrimary }} />
                 <button onClick={sendGroupMessage} disabled={!groupInput.trim()}
-                  style={{ padding: "10px 16px", background: groupInput.trim() ? "#1D546D" : "#E5E7EB", color: groupInput.trim() ? "#fff" : "#9CA3AF", border: "none", borderRadius: "10px", cursor: groupInput.trim() ? "pointer" : "not-allowed", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600", fontSize: "14px" }}>
-                  <FiSend size={16} /> Send
+                  style={{ width: "44px", height: "44px", borderRadius: "50%", background: groupInput.trim() ? "#1D546D" : "#E5E7EB", border: "none", cursor: groupInput.trim() ? "pointer" : "not-allowed", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.2s" }}>
+                  <FiSend size={18} color={groupInput.trim() ? "#fff" : "#9CA3AF"} />
                 </button>
               </div>
             </>
@@ -399,42 +380,55 @@ const Inbox = () => {
             </div>
           ) : (
             <>
-              {/* Chat Header */}
+              {/* Chat Header with unread count */}
               <div style={{ padding: "14px 20px", background: themeColors.card, borderBottom: `1px solid ${themeColors.border}`, display: "flex", alignItems: "center", gap: "12px" }}>
                 <div style={{ width: "40px", height: "40px", borderRadius: "50%", background: roleColor(selectedUser.role).bg, color: roleColor(selectedUser.role).color, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: "700", fontSize: "16px" }}>
                   {selectedUser.name.charAt(0).toUpperCase()}
                 </div>
-                <div>
+                <div style={{ flex: 1 }}>
                   <p style={{ margin: 0, fontWeight: "600", fontSize: "15px", color: themeColors.textPrimary }}>{selectedUser.name}</p>
                   <p style={{ margin: 0, fontSize: "12px", color: themeColors.textSecondary }}>{selectedUser.email} · {selectedUser.role}</p>
                 </div>
+                {(() => { const c = perUserUnread[`${selectedUser.role}-${selectedUser.id}`] || 0; return c > 0 ? <span style={{ background: "#EF4444", color: "#fff", fontSize: "11px", fontWeight: "700", borderRadius: "12px", padding: "3px 10px" }}>{c} unread</span> : null; })()}
               </div>
 
               {/* Messages */}
               <div style={{ flex: 1, overflowY: "auto", padding: "20px", display: "flex", flexDirection: "column", gap: "10px" }}>
                 {messages.length === 0 ? (
                   <p style={{ textAlign: "center", color: themeColors.textSecondary, fontSize: "13px", marginTop: "40px" }}>No messages yet. Say hello! 👋</p>
-                ) : messages.map((msg) => {
-                  const isFaculty = msg.senderType === "Faculty";
-                  return (
-                    <div key={msg.id} style={{ display: "flex", justifyContent: isFaculty ? "flex-end" : "flex-start" }}>
-                      <div onContextMenu={isFaculty ? (e) => handleContextMenu(e, msg.id, false) : undefined}
-                        style={{
-                          maxWidth: "65%", padding: "10px 14px",
-                          borderRadius: isFaculty ? "16px 16px 4px 16px" : "16px 16px 16px 4px",
-                          background: isFaculty ? "#1D546D" : themeColors.card,
-                          color: isFaculty ? "#fff" : themeColors.textPrimary,
-                          boxShadow: "0 1px 4px rgba(0,0,0,0.08)", fontSize: "14px", lineHeight: "1.5",
-                          cursor: isFaculty ? "context-menu" : "default", userSelect: "none"
-                        }}>
-                        <p style={{ margin: 0 }}>{msg.message}</p>
-                        <p style={{ margin: "4px 0 0", fontSize: "11px", opacity: 0.7, textAlign: "right" }}>
-                          {new Date(msg.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
+                ) : (() => {
+                  const unreadCount = perUserUnread[`${selectedUser.role}-${selectedUser.id}`] || 0;
+                  const firstUnreadIdx = unreadCount > 0 ? messages.length - unreadCount : -1;
+                  return messages.map((msg, idx) => {
+                    const isFaculty = msg.senderType === "Faculty";
+                    const isRead = msg.read;
+                    return (
+                      <React.Fragment key={msg.id}>
+                        {idx === firstUnreadIdx && (
+                          <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "4px 0" }}>
+                            <div style={{ flex: 1, height: 1, background: "#EF4444", opacity: 0.4 }} />
+                            <span style={{ fontSize: 11, fontWeight: 700, color: "#EF4444", whiteSpace: "nowrap" }}>{unreadCount} unread message{unreadCount > 1 ? "s" : ""}</span>
+                            <div style={{ flex: 1, height: 1, background: "#EF4444", opacity: 0.4 }} />
+                          </div>
+                        )}
+                        <div style={{ display: "flex", justifyContent: isFaculty ? "flex-end" : "flex-start" }}>
+                          <div onContextMenu={isFaculty ? (e) => handleContextMenu(e, msg.id, false) : undefined}
+                            style={{ maxWidth: "65%", padding: "10px 14px", borderRadius: isFaculty ? "16px 16px 4px 16px" : "16px 16px 16px 4px", background: isFaculty ? "#1D546D" : themeColors.card, color: isFaculty ? "#fff" : themeColors.textPrimary, boxShadow: "0 1px 4px rgba(0,0,0,0.08)", fontSize: "14px", lineHeight: "1.5", cursor: isFaculty ? "context-menu" : "default", userSelect: "none" }}>
+                            <p style={{ margin: 0 }}>{msg.message}</p>
+                            <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 4, marginTop: 4 }}>
+                              <span style={{ fontSize: "11px", opacity: 0.7 }}>{new Date(msg.sentAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
+                              {isFaculty && (
+                                <span style={{ fontSize: 12, color: isRead ? "#60CFFF" : "rgba(255,255,255,0.5)" }} title={isRead ? "Seen" : "Sent"}>
+                                  {isRead ? "✓✓" : "✓"}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </React.Fragment>
+                    );
+                  });
+                })()}
                 <div ref={messagesEndRef} />
               </div>
 
@@ -444,8 +438,8 @@ const Inbox = () => {
                   placeholder={`Message ${selectedUser.name}...`}
                   style={{ flex: 1, padding: "10px 14px", borderRadius: "10px", border: `1px solid ${themeColors.border}`, fontSize: "14px", resize: "none", outline: "none", fontFamily: "Segoe UI, sans-serif", lineHeight: "1.5", background: themeColors.bg, color: themeColors.textPrimary }} />
                 <button onClick={sendMessage} disabled={!input.trim()}
-                  style={{ padding: "10px 16px", background: input.trim() ? "#1D546D" : "#E5E7EB", color: input.trim() ? "#fff" : "#9CA3AF", border: "none", borderRadius: "10px", cursor: input.trim() ? "pointer" : "not-allowed", display: "flex", alignItems: "center", gap: "6px", fontWeight: "600", fontSize: "14px" }}>
-                  <FiSend size={16} /> Send
+                  style={{ width: "44px", height: "44px", borderRadius: "50%", background: input.trim() ? "#1D546D" : "#E5E7EB", border: "none", cursor: input.trim() ? "pointer" : "not-allowed", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, transition: "background 0.2s" }}>
+                  <FiSend size={18} color={input.trim() ? "#fff" : "#9CA3AF"} />
                 </button>
               </div>
             </>

@@ -1,18 +1,14 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import logo from "../assets/gradlink-dark.png";
-import { FiBell } from "react-icons/fi";
 import { useTheme } from "../context/ThemeContext";
-import useFacultyNotifications from "./useFacultyNotifications";
+import FacultyHeader from "./FacultyHeader";
 
 const FacultyDashboard = () => {
   const navigate = useNavigate();
-  const [showLogout, setShowLogout] = useState(false);
-  const { theme, toggleTheme, colors: themeColors } = useTheme();
+  const { theme, colors: themeColors } = useTheme();
 
-  const faculty = JSON.parse(localStorage.getItem("user") || "{}");
-  const { unreadCount: notifications, unreadMessages } = useFacultyNotifications(faculty.id);
+  const [faculty, setFaculty] = useState(JSON.parse(localStorage.getItem("user") || "{}"));
   const [stats, setStats] = useState({ students: "...", alumni: "...", mentorship: "...", events: "..." });
   const [loginTime] = useState(() => {
     const t = localStorage.getItem("faculty_login_time");
@@ -21,7 +17,15 @@ const FacultyDashboard = () => {
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    const dept = faculty.department;
+    const stored = JSON.parse(localStorage.getItem("user") || "{}");
+    if (stored?.id) {
+      fetch(`http://localhost:8080/api/faculty/${stored.id}`)
+        .then(r => r.ok ? r.json() : null)
+        .then(data => { if (data?.id) { setFaculty(data); localStorage.setItem("user", JSON.stringify(data)); } })
+        .catch(() => {});
+    }
+    const dept = stored.department;
+    if (!dept) return;
     Promise.all([
       fetch(`http://localhost:8080/api/student/department/${dept}`).then((r) => r.ok ? r.json() : []),
       fetch(`http://localhost:8080/api/alumni/status/approved`).then((r) => r.ok ? r.json() : []),
@@ -84,318 +88,9 @@ const FacultyDashboard = () => {
     transition: "all 0.25s ease",
   };
 
-  const handleLogout = () => {
-    navigate("/login");
-  };
-
   return (
-    <div
-      style={{
-        fontFamily: "Segoe UI, sans-serif",
-        background: colors.background,
-        minHeight: "100vh",
-        display: "flex",
-        flexDirection: "column",
-        position: "relative",
-      }}
-    >
-      <AnimatePresence>
-        {showLogout && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              position: "fixed",
-              inset: 0,
-              background: "rgba(6,30,41,0.45)",
-              backdropFilter: "blur(6px)",
-              zIndex: 50,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-            }}
-          >
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              style={{
-                background: "#FFFFFF",
-                padding: "28px 30px",
-                borderRadius: "12px",
-                width: "340px",
-                textAlign: "center",
-                boxShadow: "0 14px 35px rgba(6,30,41,0.15)",
-                border: `1px solid ${colors.border}`,
-              }}
-            >
-              <div
-                style={{
-                  width: "50px",
-                  height: "50px",
-                  borderRadius: "12px",
-                  background: "#F3F4F4",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  margin: "0 auto 16px",
-                  fontSize: "20px",
-                  color: "#041822",
-                  fontWeight: "600",
-                }}
-              >
-                ⎋
-              </div>
-
-              <h3
-                style={{
-                  color: "#041822",
-                  marginBottom: "6px",
-                  fontSize: "18px",
-                  fontWeight: "600",
-                }}
-              >
-                Confirm Logout
-              </h3>
-
-              <p
-                style={{
-                  fontSize: "13.5px",
-                  color: "#6B7280",
-                  marginBottom: "24px",
-                  lineHeight: "1.6",
-                }}
-              >
-                You are about to logout from the Faculty Dashboard.
-                Please confirm to continue.
-              </p>
-
-              <div style={{ display: "flex", gap: "10px" }}>
-                <button
-                  onClick={() => setShowLogout(false)}
-                  style={{
-                    flex: 1,
-                    padding: "10px",
-                    borderRadius: "8px",
-                    border: `1px solid ${colors.border}`,
-                    background: "#ffffff",
-                    color: "#041822",
-                    fontWeight: "500",
-                    cursor: "pointer",
-                  }}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  onClick={handleLogout}
-                  style={{
-                    flex: 1,
-                    padding: "10px",
-                    borderRadius: "8px",
-                    border: "none",
-                    backgroundColor: colors.secondary,
-                    color: "white",
-                    fontWeight: "600",
-                    cursor: "pointer",
-                  }}
-                >
-                  Logout
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      <header
-        style={{
-          background: colors.primary,
-          borderBottom: `1px solid ${colors.border}`,
-        }}
-      >
-        <div
-          style={{
-            ...container,
-            height: "64px",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-          }}
-        >
-          <div
-            onClick={() => navigate("/faculty-dashboard")}
-            style={{
-              display: "flex",
-              alignItems: "center",
-              cursor: "pointer",
-              gap: "8px",
-            }}
-          >
-            <img
-              src={logo}
-              alt="GradLink"
-              style={{
-                height: "48px",
-                width: "auto",
-                objectFit: "contain",
-                display: "block",
-              }}
-            />
-          </div>
-
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: "26px",
-              fontSize: "14px",
-              fontWeight: "500",
-              color: "#E2E8F0",
-            }}
-          >
-            <span
-              style={{ cursor: "pointer" }}
-              onClick={() => navigate("/manage-students")}
-            >
-              Students
-            </span>
-
-            <span
-              style={{ cursor: "pointer" }}
-              onClick={() => navigate("/alumni-interaction")}
-            >
-              Alumni
-            </span>
-
-            <span
-              style={{ cursor: "pointer" }}
-              onClick={() => navigate("/faculty-workshops")}
-            >
-              Workshops
-            </span>
-
-            <div
-              onClick={toggleTheme}
-              style={{
-                cursor: "pointer",
-                padding: "6px",
-                borderRadius: "8px",
-              }}
-            >
-              {theme === "dark" ? (
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" strokeWidth="2">
-                  <circle cx="12" cy="12" r="5"/>
-                  <line x1="12" y1="1" x2="12" y2="3"/>
-                  <line x1="12" y1="21" x2="12" y2="23"/>
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/>
-                  <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                  <line x1="1" y1="12" x2="3" y2="12"/>
-                  <line x1="21" y1="12" x2="23" y2="12"/>
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/>
-                  <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-                </svg>
-              ) : (
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-              )}
-            </div>
-
-            <div
-              onClick={() => navigate("/inbox")}
-              style={{
-                position: "relative",
-                cursor: "pointer",
-                padding: "6px",
-                borderRadius: "8px",
-              }}
-            >
-              <svg
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="#E2E8F0"
-                strokeWidth="2"
-              >
-                <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4z" />
-              </svg>
-
-              {unreadMessages > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "-6px",
-                    right: "-6px",
-                    background: "#EF4444",
-                    color: "#fff",
-                    fontSize: "10px",
-                    fontWeight: "700",
-                    borderRadius: "50%",
-                    width: "18px",
-                    height: "18px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  {unreadMessages}
-                </span>
-              )}
-            </div>
-
-            <div
-              onClick={() => navigate("/notifications")}
-              style={{
-                position: "relative",
-                cursor: "pointer",
-                padding: "6px",
-                borderRadius: "8px",
-              }}
-            >
-              <FiBell size={22} color="#E2E8F0" />
-
-              {notifications > 0 && (
-                <span
-                  style={{
-                    position: "absolute",
-                    top: "-6px",
-                    right: "-6px",
-                    background: "#EF4444",
-                    color: "#fff",
-                    fontSize: "10px",
-                    fontWeight: "700",
-                    borderRadius: "50%",
-                    width: "20px",
-                    height: "20px",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    boxShadow: "0 0 0 2px #041822",
-                  }}
-                >
-                  {notifications > 4 ? "4+" : notifications}
-
-                </span>
-              )}
-            </div>
-
-            <span
-              onClick={() => setShowLogout(true)}
-              style={{
-                cursor: "pointer",
-                color: colors.accent,
-                fontWeight: 600,
-              }}
-            >
-              Logout
-            </span>
-          </div>
-        </div>
-      </header>
+    <div style={{ fontFamily: "Segoe UI, sans-serif", background: colors.background, minHeight: "100vh", display: "flex", flexDirection: "column", position: "relative" }}>
+      <FacultyHeader />
 
       <main style={{ ...container, padding: "30px 0", flex: 1 }}>
         <div style={{ marginBottom: "25px" }}>

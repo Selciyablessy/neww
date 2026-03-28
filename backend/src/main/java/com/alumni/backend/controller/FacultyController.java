@@ -31,6 +31,12 @@ public class FacultyController {
     @GetMapping
     public ResponseEntity<?> getAll() { return ResponseEntity.ok(facultyService.getAll()); }
 
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getById(@PathVariable Long id) {
+        try { return ResponseEntity.ok(facultyService.getById(id)); }
+        catch (Exception e) { return ResponseEntity.badRequest().body(e.getMessage()); }
+    }
+
     @GetMapping("/status/{status}")
     public ResponseEntity<?> getByStatus(@PathVariable String status) {
         return ResponseEntity.ok(facultyService.getByStatus(status));
