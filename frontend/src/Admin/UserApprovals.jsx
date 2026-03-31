@@ -103,9 +103,14 @@ const UserApprovals = () => {
         )}
       </AnimatePresence>
 
+      <div style={{ background: "#fff", borderBottom: "1px solid #E5E7EB", padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        <span style={{ fontSize: 15, fontWeight: 700, color: "#0F0E0E" }}>User Approvals</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: "#6B7280" }}>Review and manage Alumni, Faculty and Student registrations</span>
+      </div>
+
       <div style={{ padding: "30px 40px" }}>
-        <h2 style={{ color: colors.primary, marginBottom: "10px" }}>User Approvals</h2>
-        <p style={{ color: colors.textLight, marginBottom: "25px" }}>Review and manage Alumni & Faculty registrations</p>
 
         <div style={{ background: "#fff", borderRadius: "16px", padding: "25px", boxShadow: "0 10px 30px rgba(0,0,0,0.08)" }}>
           <div style={{ display: "flex", gap: "10px", marginBottom: "25px", borderBottom: "2px solid #E5E7EB" }}>

@@ -168,7 +168,7 @@ const Inbox = () => {
 
       <FacultyHeader />
 
-      {/* Context Menu */}}
+      {/* Context Menu */}
       {contextMenu && (
         <div style={{ position: "fixed", top: contextMenu.y, left: contextMenu.x, zIndex: 99999, background: "#fff", borderRadius: "10px", boxShadow: "0 8px 24px rgba(0,0,0,0.15)", border: "1px solid #E2E8F0", minWidth: "170px", overflow: "hidden" }}
           onClick={(e) => e.stopPropagation()}>

@@ -60,8 +60,12 @@ const AlumniList = () => {
       }}
     >
       <StudentHeader notificationCount={4} />
+      <div style={{ background: "#fff", borderBottom: "1px solid #E5E7EB", padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: "#041822" }}>Alumni Network</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: "#64748B" }}>Browse and connect with alumni from your institution</span>
+      </div>
       <main style={{ flex: 1, padding: "40px" }}>
-          <h2 style={{ color: colors.primary, marginBottom: "16px" }}>Explore Alumni Network</h2>
 
           {/* Filters */}
           <div style={{ display: "flex", gap: "12px", marginBottom: "24px", flexWrap: "wrap" }}>

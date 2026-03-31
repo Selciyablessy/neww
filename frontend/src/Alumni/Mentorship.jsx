@@ -128,9 +128,12 @@ const Mentorship = () => {
   const [notifCount, setNotifCount] = useState(0);
   const [sessions, setSessions] = useState([]);
   const [chatCounts, setChatCounts] = useState({}); // requestId -> message count
-  const [scheduleModal, setScheduleModal] = useState(null); // request object
+  const [scheduleModal, setScheduleModal] = useState(null);
   const [scheduleForm, setScheduleForm] = useState({ scheduledAt: "", agenda: "", meetLink: "" });
   const [scheduling, setScheduling] = useState(false);
+  const [rescheduleTarget, setRescheduleTarget] = useState(null);
+  const [completedPage, setCompletedPage] = useState(1);
+  const COMPLETED_PER_PAGE = 5;
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -295,10 +298,23 @@ const Mentorship = () => {
 
       <AlumniHeader />
 
-      <div className="mentorship-container">
-      <h1 className="mentorship-title">Mentorship Management</h1>
+      {/* Page Header */}
+      <div style={{ background: "#fff", borderBottom: "1px solid #E5E7EB", padding: "14px 32px", display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          <span style={{ fontSize: 15, fontWeight: 700, color: "#041822" }}>Mentorship</span>
+          <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+          <span style={{ fontSize: 12, color: "#6B7280" }}>Manage student requests, schedule sessions and track mentorship progress</span>
+        </div>
+        <button onClick={() => navigate("/alumni/mentoring-session")}
+          style={{ padding: "8px 18px", background: "#5F9598", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: 600, fontSize: "13px", display: "flex", alignItems: "center", gap: 7 }}>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          Manage All Sessions
+        </button>
+      </div>
 
-      {/* ---------- PENDING REQUESTS ---------- */}
+      <div className="mentorship-container">
+
       <h2 className="section-title">Student Requests</h2>
       <div className="list">
         {pending.length === 0 && <p>No pending requests.</p>}
@@ -321,14 +337,7 @@ const Mentorship = () => {
 
       {/* ---------- ACTIVE SESSIONS ---------- */}
       <h2 className="section-title">Active Mentorship Sessions</h2>
-      <div style={{ marginBottom: "12px" }}>
-        <button onClick={() => navigate("/alumni/mentoring-session")}
-          style={{ padding: "8px 18px", background: "#8B5CF6", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: 600, fontSize: "13px" }}>
-          🎓 Manage All Sessions →
-        </button>
-      </div>
       <div className="list">
-        {accepted.length === 0 && <p>No active sessions.</p>}
         {accepted.map((req) => {
           const reqSessions = sessions.filter(s => s.mentorshipRequestId === req.id);
           return (
@@ -382,11 +391,27 @@ const Mentorship = () => {
                             </a>
                           )}
                         </div>
-                        <span style={{
-                          fontSize: "12px", fontWeight: 600, padding: "4px 12px", borderRadius: "20px",
-                          background: s.status === "Scheduled" ? "#EDE9FE" : s.status === "Completed" ? "#DCFCE7" : "#FEE2E2",
-                          color: s.status === "Scheduled" ? "#7C3AED" : s.status === "Completed" ? "#16a34a" : "#DC2626",
-                        }}>{s.status}</span>
+                        <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", gap: 8 }}>
+                          <span style={{
+                            fontSize: "12px", fontWeight: 600, padding: "4px 12px", borderRadius: "20px",
+                            background: s.status === "Scheduled" ? "#EDE9FE" : s.status === "Completed" ? "#DCFCE7" : "#FEE2E2",
+                            color: s.status === "Scheduled" ? "#7C3AED" : s.status === "Completed" ? "#16a34a" : "#DC2626",
+                          }}>{s.status}</span>
+                          {s.status === "Scheduled" && (
+                            <button
+                              onClick={() => {
+                                setRescheduleTarget({ session: s, req });
+                                setScheduleForm({
+                                  scheduledAt: s.scheduledAt ? s.scheduledAt.slice(0, 16) : "",
+                                  agenda: s.agenda || "",
+                                  meetLink: s.meetLink || "",
+                                });
+                              }}
+                              style={{ padding: "5px 12px", background: "#FEF3C7", color: "#92400E", border: "1px solid #FDE68A", borderRadius: "8px", cursor: "pointer", fontWeight: 600, fontSize: "12px" }}>
+                              ↺ Reschedule
+                            </button>
+                          )}
+                        </div>
                       </div>
                     ))}
                   </div>
@@ -405,7 +430,7 @@ const Mentorship = () => {
       <h2 className="section-title">Completed Sessions</h2>
       <div className="list">
         {completed.length === 0 && <p>No completed sessions yet.</p>}
-        {completed.map((req) => {
+        {completed.slice((completedPage - 1) * 5, completedPage * 5).map((req) => {
           const reqSessions = sessions.filter(s => s.mentorshipRequestId === req.id);
           return (
             <div key={req.id} className="list-item" style={{ flexDirection: "column", alignItems: "stretch", gap: "10px" }}>
@@ -430,6 +455,26 @@ const Mentorship = () => {
           );
         })}
       </div>
+
+      {/* Completed Pagination */}
+      {Math.ceil(completed.length / COMPLETED_PER_PAGE) > 1 && (
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 6, marginTop: 12 }}>
+          <button onClick={() => setCompletedPage(p => Math.max(p - 1, 1))} disabled={completedPage === 1}
+            style={{ width: 34, height: 34, borderRadius: 8, border: "1px solid #E5E7EB", background: completedPage === 1 ? "#F8FAFC" : "#fff", cursor: completedPage === 1 ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: completedPage === 1 ? "#CBD5E1" : "#475569" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          {Array.from({ length: Math.ceil(completed.length / COMPLETED_PER_PAGE) }, (_, i) => i + 1).map(p => (
+            <button key={p} onClick={() => setCompletedPage(p)}
+              style={{ width: 34, height: 34, borderRadius: 8, border: `1px solid ${completedPage === p ? "#1D546D" : "#E5E7EB"}`, background: completedPage === p ? "#1D546D" : "#fff", color: completedPage === p ? "#fff" : "#475569", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>
+              {p}
+            </button>
+          ))}
+          <button onClick={() => setCompletedPage(p => Math.min(p + 1, Math.ceil(completed.length / COMPLETED_PER_PAGE)))} disabled={completedPage === Math.ceil(completed.length / COMPLETED_PER_PAGE)}
+            style={{ width: 34, height: 34, borderRadius: 8, border: "1px solid #E5E7EB", background: completedPage === Math.ceil(completed.length / COMPLETED_PER_PAGE) ? "#F8FAFC" : "#fff", cursor: completedPage === Math.ceil(completed.length / COMPLETED_PER_PAGE) ? "not-allowed" : "pointer", display: "flex", alignItems: "center", justifyContent: "center", color: completedPage === Math.ceil(completed.length / COMPLETED_PER_PAGE) ? "#CBD5E1" : "#475569" }}>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+        </div>
+      )}
       </div>
 
       {/* SCHEDULE MEETING MODAL */}
@@ -489,6 +534,70 @@ const Mentorship = () => {
                 {scheduling ? "Scheduling..." : "Confirm"}
               </button>
               <button onClick={() => setScheduleModal(null)}
+                style={{ flex: 1, padding: "10px", background: "#E5E7EB", border: "none", borderRadius: "8px", cursor: "pointer" }}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* RESCHEDULE MODAL */}
+      {rescheduleTarget && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.45)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1000 }}>
+          <div style={{ background: "#fff", padding: "28px", borderRadius: "14px", width: "420px", boxShadow: "0 14px 35px rgba(0,0,0,0.15)" }}>
+            <h3 style={{ margin: "0 0 4px", color: "#041822" }}>↺ Reschedule Session</h3>
+            <p style={{ fontSize: "13px", color: "#6B7280", marginBottom: "18px" }}>
+              Student: <strong>{rescheduleTarget.req.studentName}</strong> · Topic: <strong>{rescheduleTarget.req.topic}</strong>
+            </p>
+            <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
+              <div>
+                <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>New Date & Time <span style={{ color: "#ef4444" }}>*</span></label>
+                <input type="datetime-local" value={scheduleForm.scheduledAt}
+                  onChange={e => setScheduleForm(p => ({ ...p, scheduledAt: e.target.value }))}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+              </div>
+              <div>
+                <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Agenda</label>
+                <input type="text" value={scheduleForm.agenda} placeholder="e.g. Resume review, career roadmap"
+                  onChange={e => setScheduleForm(p => ({ ...p, agenda: e.target.value }))}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+              </div>
+              <div>
+                <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Meet Link</label>
+                <input type="text" value={scheduleForm.meetLink} placeholder="https://meet.google.com/..."
+                  onChange={e => setScheduleForm(p => ({ ...p, meetLink: e.target.value }))}
+                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+              </div>
+            </div>
+            <div style={{ display: "flex", gap: "10px", marginTop: "22px" }}>
+              <button disabled={!scheduleForm.scheduledAt || scheduling}
+                onClick={async () => {
+                  if (!scheduleForm.scheduledAt) return;
+                  setScheduling(true);
+                  try {
+                    await fetch(`http://localhost:8080/api/mentorship-sessions/${rescheduleTarget.session.id}`, {
+                      method: "PUT",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({
+                        scheduledAt: scheduleForm.scheduledAt,
+                        agenda: scheduleForm.agenda,
+                        meetLink: scheduleForm.meetLink,
+                        status: "Scheduled",
+                      }),
+                    });
+                    setSessions(prev => prev.map(s =>
+                      s.id === rescheduleTarget.session.id
+                        ? { ...s, scheduledAt: scheduleForm.scheduledAt, agenda: scheduleForm.agenda, meetLink: scheduleForm.meetLink }
+                        : s
+                    ));
+                    setRescheduleTarget(null);
+                  } catch { alert("Failed to reschedule."); }
+                  setScheduling(false);
+                }}
+                style={{ flex: 1, padding: "10px", background: !scheduleForm.scheduledAt || scheduling ? "#9CA3AF" : "#F59E0B", color: "#fff", border: "none", borderRadius: "8px", cursor: !scheduleForm.scheduledAt || scheduling ? "not-allowed" : "pointer", fontWeight: 600 }}>
+                {scheduling ? "Saving..." : "Confirm Reschedule"}
+              </button>
+              <button onClick={() => setRescheduleTarget(null)}
                 style={{ flex: 1, padding: "10px", background: "#E5E7EB", border: "none", borderRadius: "8px", cursor: "pointer" }}>
                 Cancel
               </button>

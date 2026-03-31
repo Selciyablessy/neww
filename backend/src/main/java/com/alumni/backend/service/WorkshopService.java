@@ -150,5 +150,12 @@ public class WorkshopService {
         return repo.save(w);
     }
 
+    // Faculty sets meet link separately
+    public Workshop setMeetLink(Long id, String meetLink) {
+        Workshop w = getById(id);
+        w.setMeetLink(meetLink);
+        return repo.save(w);
+    }
+
     public void delete(Long id) { repo.deleteById(id); }
 }

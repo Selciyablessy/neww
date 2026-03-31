@@ -60,12 +60,16 @@ const ManageStudents = () => {
     <div style={styles.page}>
       <FacultyHeader />
 
+      <div style={{ background: colors.card, borderBottom: `1px solid ${colors.border}`, padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span style={{ fontSize: 15, fontWeight: 700, color: colors.textPrimary }}>Manage Students</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: colors.textSecondary }}>View student profiles, academic progress and batch details</span>
+      </div>
+
       <div style={{ ...styles.container, paddingTop: "32px", paddingBottom: "40px" }}>
 
-        <div style={{ marginBottom: "24px" }}>
-          <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: colors.textPrimary }}>Manage Students</h1>
-          {facultyDept && <p style={{ margin: "4px 0 0", fontSize: "13px", color: colors.textSecondary }}>Showing students from <strong>{facultyDept}</strong> department</p>}
-        </div>
+        {facultyDept && <p style={{ margin: "0 0 20px", fontSize: "13px", color: colors.textSecondary }}>Showing students from <strong>{facultyDept}</strong> department</p>}
 
         {deptCounts.length > 0 && (
           <div style={{ ...styles.card, padding: "20px", marginBottom: "24px" }}>

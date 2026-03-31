@@ -10,7 +10,7 @@ const Notifications = () => {
   return (
     <div style={{ minHeight: "100vh", background: "#F0F4F8", fontFamily: "Segoe UI, sans-serif" }}>
       <FacultyHeader />
-      <NotificationPage userId={faculty.id} role="Faculty" onBack={() => navigate("/faculty-dashboard")} />
+      <NotificationPage userId={faculty.id} role="Faculty" />
     </div>
   );
 };

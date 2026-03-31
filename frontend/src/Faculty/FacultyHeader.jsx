@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../context/ThemeContext";
 import logo from "../assets/gradlink-dark.png";
 import useWebSocketNotifications, { getIcon } from "../hooks/useWebSocketNotifications";
 import useUnreadMessages from "../hooks/useUnreadMessages";
@@ -9,7 +8,6 @@ import useUnreadMessages from "../hooks/useUnreadMessages";
 const FacultyHeader = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { theme, toggleTheme, colors: themeColors } = useTheme();
   const [showLogout, setShowLogout] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
 
@@ -31,17 +29,16 @@ const FacultyHeader = () => {
   const { unreadCount: unreadMessages } = useUnreadMessages(faculty.id, "Faculty");
 
   const navItems = [
-    { label: "Students",  path: "/manage-students" },
-    { label: "Alumni",    path: "/alumni-interaction" },
-    { label: "Workshops", path: "/faculty-workshops" },
+    { label: "Dashboard",        path: "/faculty-dashboard" },
+    { label: "Students",         path: "/manage-students" },
+    { label: "Alumni",           path: "/alumni-interaction" },
+    { label: "Workshops",        path: "/faculty-workshops" },
+    { label: "Manage Events",    path: "/manage-events" },
+    { label: "Mentorship Panel", path: "/mentorship" },
   ];
 
   const allPages = [
-    { label: "Dashboard",          path: "/faculty-dashboard" },
-    { label: "Manage Events",      path: "/manage-events" },
-    { label: "Mentorship Panel",   path: "/mentorship" },
-    { label: "Reports & Analytics",path: "/reports" },
-    { label: "Faculty Profile",    path: "/faculty-profile" },
+    { label: "Faculty Profile", path: "/faculty-profile" },
   ];
 
   const isActive = (path) => location.pathname === path;
@@ -81,12 +78,12 @@ const FacultyHeader = () => {
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             style={{ position: "fixed", inset: 0, background: "rgba(6,30,41,0.45)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} transition={{ duration: 0.2 }}
-              style={{ background: "#FFFFFF", padding: "28px 30px", borderRadius: "12px", width: "340px", textAlign: "center", boxShadow: "0 14px 35px rgba(6,30,41,0.15)", border: `1px solid ${themeColors.border}` }}>
+              style={{ background: "#FFFFFF", padding: "28px 30px", borderRadius: "12px", width: "340px", textAlign: "center", boxShadow: "0 14px 35px rgba(6,30,41,0.15)", border: "1px solid #E5E7EB" }}>
               <div style={{ width: 50, height: 50, borderRadius: 12, background: "#F3F4F4", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px", fontSize: 20 }}>⎋</div>
               <h3 style={{ color: "#041822", marginBottom: 6, fontSize: 18, fontWeight: 600 }}>Confirm Logout</h3>
               <p style={{ fontSize: 13.5, color: "#6B7280", marginBottom: 24, lineHeight: 1.6 }}>You are about to logout from the Faculty Portal. Please confirm to continue.</p>
               <div style={{ display: "flex", gap: 10 }}>
-                <button onClick={() => setShowLogout(false)} style={{ flex: 1, padding: 10, borderRadius: 8, border: `1px solid ${themeColors.border}`, background: "#fff", color: "#041822", fontWeight: 500, cursor: "pointer" }}>Cancel</button>
+                <button onClick={() => setShowLogout(false)} style={{ flex: 1, padding: 10, borderRadius: 8, border: "1px solid #E5E7EB", background: "#fff", color: "#041822", fontWeight: 500, cursor: "pointer" }}>Cancel</button>
                 <button onClick={() => { localStorage.clear(); navigate("/login"); }} style={{ flex: 1, padding: 10, borderRadius: 8, border: "none", background: "#1D546D", color: "#fff", fontWeight: 600, cursor: "pointer" }}>Logout</button>
               </div>
             </motion.div>
@@ -94,7 +91,7 @@ const FacultyHeader = () => {
         )}
       </AnimatePresence>
 
-      <header style={{ background: "#041822", borderBottom: `1px solid ${themeColors.border}`, position: "sticky", top: 0, zIndex: 1000 }}>
+      <header style={{ background: "#041822", borderBottom: "1px solid #0a2535", position: "sticky", top: 0, zIndex: 1000 }}>
         <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "0 24px", height: 64, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
 
           {/* Logo */}
@@ -111,22 +108,6 @@ const FacultyHeader = () => {
                 {item.label}
               </span>
             ))}
-
-            {/* Theme toggle */}
-            <div onClick={toggleTheme} style={{ cursor: "pointer", padding: 6, borderRadius: 8 }}>
-              {theme === "dark" ? (
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#E2E8F0" strokeWidth="2">
-                  <circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/>
-                  <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>
-                  <line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/>
-                  <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>
-                </svg>
-              ) : (
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#ffffff" strokeWidth="2">
-                  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
-                </svg>
-              )}
-            </div>
 
             {/* Inbox icon with badge */}
             <div onClick={() => navigate("/inbox")} style={{ position: "relative", cursor: "pointer", padding: 6, borderRadius: 8 }}>

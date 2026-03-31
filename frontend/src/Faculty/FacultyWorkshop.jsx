@@ -45,7 +45,8 @@ const FacultyWorkshop = () => {
   const [alumniSearching, setAlumniSearching] = useState(false);
   const [meetLinkInput, setMeetLinkInput] = useState({});
   const [deleteTarget, setDeleteTarget] = useState(null);
-  const [tab, setTab] = useState("my"); // "my" | "proposals"
+  const [feedbackPopup, setFeedbackPopup] = useState(null);
+  const [tab, setTab] = useState("my");
   const [proposals, setProposals] = useState([]);
   const [proposalsLoading, setProposalsLoading] = useState(false);
 
@@ -131,12 +132,6 @@ const FacultyWorkshop = () => {
     if (!form.title.trim() || !form.date || !form.location.trim()) {
       setFormError("Title, Date and Location are required."); return;
     }
-    if ((form.mode === "Online" || form.mode === "Hybrid") && !form.meetLink.trim()) {
-      setFormError("Meeting link is required for Online / Hybrid workshops."); return;
-    }
-    if (form.meetLink.trim() && !/^https?:\/\//.test(form.meetLink.trim())) {
-      setFormError("Meeting link must be a valid URL starting with https://"); return;
-    }
     setSubmitting(true);
     const payload = {
       facultyId: user.id,
@@ -170,10 +165,9 @@ const FacultyWorkshop = () => {
   };
 
   const handlePublish = async (w) => {
-    const ml = meetLinkInput[w.id] || "";
     const res = await fetch(`${BASE}/${w.id}/publish`, {
       method: "PATCH", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ meetLink: ml }),
+      body: JSON.stringify({ meetLink: w.meetLink || null }),
     });
     if (res.ok) { const updated = await res.json(); updateWorkshop(updated); }
   };
@@ -234,6 +228,13 @@ const FacultyWorkshop = () => {
   return (
     <div style={{ background: colors.bg, minHeight: "100vh", fontFamily: "Segoe UI, sans-serif" }}>
       <FacultyHeader />
+
+      <div style={{ background: colors.bg, borderBottom: `1px solid ${colors.border}`, padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        <span style={{ fontSize: 15, fontWeight: 700, color: colors.textPrimary }}>Workshop Management</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: colors.textSecondary }}>Create workshops, invite alumni experts and manage the full pipeline</span>
+      </div>
 
       <div style={{ maxWidth: 1000, margin: "0 auto", padding: "28px 24px" }}>
 
@@ -345,6 +346,25 @@ const FacultyWorkshop = () => {
                 {/* Pipeline Actions */}
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap", marginBottom: 16 }}>
 
+                  {/* Update meet link anytime after alumni accepts */}
+                  {w.alumniStatus === "Accepted" && (
+                    <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
+                      <input placeholder="Add / Update meet link" value={meetLinkInput[w.id] !== undefined ? meetLinkInput[w.id] : (w.meetLink || "")}
+                        onChange={(e) => setMeetLinkInput((p) => ({ ...p, [w.id]: e.target.value }))}
+                        style={{ ...inputStyle, width: 220, padding: "6px 10px" }} />
+                      <button onClick={async () => {
+                        const ml = meetLinkInput[w.id] ?? w.meetLink ?? "";
+                        if (!ml.trim()) return;
+                        const res = await fetch(`${BASE}/${w.id}/meet-link`, {
+                          method: "PATCH", headers: { "Content-Type": "application/json" },
+                          body: JSON.stringify({ meetLink: ml }),
+                        });
+                        if (res.ok) { const updated = await res.json(); updateWorkshop(updated); }
+                      }} style={btn("#1D546D")}>Save Link</button>
+                      {w.meetLink && <span style={{ fontSize: 11, color: "#16A34A", fontWeight: 600 }}>✓ Set</span>}
+                    </div>
+                  )}
+
                   {/* Step 3: Publish */}
                   {w.workshopStatus === "Draft" && (w.alumniStatus === "Accepted" || !w.alumniId) && (
                     <div style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -363,9 +383,9 @@ const FacultyWorkshop = () => {
                   {/* Step 6→8: Mark Completed + Enable Feedback */}
                   {w.workshopStatus === "Ongoing" && (
                     <>
-                      <button onClick={() => handleStatusChange(w.id, "Completed")} style={btn("#7C3AED")}>✅ Mark Completed</button>
+                      <button onClick={() => handleStatusChange(w.id, "Completed")} style={btn("#1D546D")}>✅ Mark Completed</button>
                       {!w.feedbackEnabled && (
-                        <button onClick={() => handleEnableFeedback(w.id)} style={btn("#0EA5E9")}>💬 Enable Feedback</button>
+                        <button onClick={() => handleEnableFeedback(w.id)} style={btn("#1D546D")}>💬 Enable Feedback</button>
                       )}
                     </>
                   )}
@@ -375,10 +395,10 @@ const FacultyWorkshop = () => {
                     <button onClick={() => handleIssueCerts(w.id)} style={btn("#1D546D")}>🎓 Issue Certificates</button>
                   )}
                   {w.certificatesIssued && (
-                    <span style={{ fontSize: 12, color: "#16A34A", fontWeight: 600 }}>✅ Certificates Issued</span>
+                    <span style={{ fontSize: 12, color: "#16A34A", fontWeight: 600 }}>Certificates Issued</span>
                   )}
                   {w.feedbackEnabled && (
-                    <span style={{ fontSize: 12, color: "#0EA5E9", fontWeight: 600 }}>💬 Feedback Enabled</span>
+                    <span style={{ fontSize: 12, color: "#0EA5E9", fontWeight: 600 }}>Feedback Enabled</span>
                   )}
                   {w.resources && (
                     <span style={{ fontSize: 12, color: "#7C3AED", fontWeight: 600 }}>📚 Resources Posted</span>
@@ -397,7 +417,7 @@ const FacultyWorkshop = () => {
                     <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
                       <thead>
                         <tr style={{ background: "#F1F5F9" }}>
-                          {["Name", "Dept", "Shortlisted", "Task", "Feedback", "Certificate", "Action"].map((h) => (
+                          {["Name", "Dept", "Task", "Feedback", "Certificate"].map((h) => (
                             <th key={h} style={{ padding: "8px 12px", textAlign: "left", fontWeight: 600, color: "#1D546D", whiteSpace: "nowrap" }}>{h}</th>
                           ))}
                         </tr>
@@ -408,28 +428,18 @@ const FacultyWorkshop = () => {
                             <td style={{ padding: "8px 12px", fontWeight: 600, color: colors.textPrimary }}>{r.studentName}</td>
                             <td style={{ padding: "8px 12px", color: colors.textSecondary }}>{r.studentDepartment || "—"}</td>
                             <td style={{ padding: "8px 12px" }}>
-                              <span style={{ fontSize: 11, padding: "2px 8px", borderRadius: 20, fontWeight: 600, background: r.shortlisted ? "#DCFCE7" : "#F1F5F9", color: r.shortlisted ? "#16A34A" : "#64748B" }}>
-                                {r.shortlisted ? "Yes" : "No"}
-                              </span>
-                            </td>
-                            <td style={{ padding: "8px 12px" }}>
                               <span style={{ fontSize: 11, color: r.taskSubmitted ? "#16A34A" : "#94A3B8" }}>{r.taskSubmitted ? "✅ Submitted" : "Pending"}</span>
                             </td>
                             <td style={{ padding: "8px 12px" }}>
                               {r.feedbackSubmitted ? (
-                                <span style={{ fontSize: 11, color: "#7C3AED" }}>⭐ {r.feedbackRating}/5</span>
-                              ) : <span style={{ fontSize: 11, color: "#94A3B8" }}>—</span>}
-                            </td>
-                            <td style={{ padding: "8px 12px" }}>
-                              <span style={{ fontSize: 11, color: r.certificateIssued ? "#16A34A" : "#94A3B8" }}>{r.certificateIssued ? "🎓 Issued" : "—"}</span>
-                            </td>
-                            <td style={{ padding: "8px 12px" }}>
-                              {w.shortlistingEnabled || w.workshopStatus === "Published" ? (
-                                <button onClick={() => handleShortlist(r.id, w.id, !r.shortlisted)}
-                                  style={{ ...btn(r.shortlisted ? "#FEE2E2" : "#DCFCE7", r.shortlisted ? "#DC2626" : "#16A34A"), padding: "4px 10px" }}>
-                                  {r.shortlisted ? "Remove" : "Shortlist"}
+                                <button onClick={() => setFeedbackPopup(r)}
+                                  style={{ ...btn("#EEF4F7", "#1D546D"), padding: "4px 10px", border: "1px solid #C7DDE6" }}>
+                                  ⭐ {r.feedbackRating}/5
                                 </button>
                               ) : <span style={{ fontSize: 11, color: "#94A3B8" }}>—</span>}
+                            </td>
+                            <td style={{ padding: "8px 12px" }}>
+                              <span style={{ fontSize: 11, color: r.certificateIssued ? "#16A34A" : "#94A3B8" }}>{r.certificateIssued ? "Issued" : "—"}</span>
                             </td>
                           </tr>
                         ))}
@@ -440,17 +450,41 @@ const FacultyWorkshop = () => {
 
                 {/* Alumni Preparation Note */}
                 {w.alumniPreparationNote && (
-                  <div style={{ marginTop: 14, padding: 12, background: "#F0FDF4", borderRadius: 8, border: "1px solid #BBF7D0" }}>
-                    <p style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 700, color: "#16A34A" }}>📝 Alumni Preparation Note</p>
-                    <p style={{ margin: 0, fontSize: 13, color: "#166534", whiteSpace: "pre-wrap" }}>{w.alumniPreparationNote}</p>
+                  <div style={{ marginTop: 14 }}>
+                    <button onClick={() => {
+                      const a = Object.assign(document.createElement("a"), {
+                        href: URL.createObjectURL(new Blob([`WORKSHOP NOTES\n\nWorkshop: ${w.title}\nTopic: ${w.topic}\nDate: ${w.date}\nConducted by: ${w.alumniName || w.facultyName}\n\n---\n\n${w.alumniPreparationNote}`], { type: "text/plain" })),
+                        download: `Notes_${(w.title || "workshop").replace(/\s+/g, "_")}.txt`,
+                      }); a.click();
+                    }} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "#EEF4F7", border: "1px solid #C7DDE6", borderRadius: 10, cursor: "pointer", width: "100%", textAlign: "left" }}>
+                      <div style={{ width: 32, height: 32, borderRadius: 8, background: "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: "#1D546D" }}>Workshop Notes</p>
+                        <p style={{ margin: 0, fontSize: 11, color: "#5F9598" }}>Preparation notes from alumni</p>
+                      </div>
+                    </button>
                   </div>
                 )}
 
-                {/* Resources preview */}
+                {/* Resources */}
                 {w.resources && (
-                  <div style={{ marginTop: 14, padding: 12, background: "#F8FAFC", borderRadius: 8, border: `1px solid ${colors.border}` }}>
-                    <p style={{ margin: "0 0 4px", fontSize: 12, fontWeight: 700, color: "#7C3AED" }}>📚 Post-Workshop Resources (by Alumni)</p>
-                    <p style={{ margin: 0, fontSize: 13, color: colors.textPrimary, whiteSpace: "pre-wrap" }}>{w.resources}</p>
+                  <div style={{ marginTop: 10 }}>
+                    <button onClick={() => {
+                      const a = Object.assign(document.createElement("a"), {
+                        href: URL.createObjectURL(new Blob([`POST-WORKSHOP RESOURCES\n\nWorkshop: ${w.title}\nTopic: ${w.topic}\nDate: ${w.date}\nConducted by: ${w.alumniName || w.facultyName}\n\n---\n\n${w.resources}`], { type: "text/plain" })),
+                        download: `Resources_${(w.title || "workshop").replace(/\s+/g, "_")}.txt`,
+                      }); a.click();
+                    }} style={{ display: "flex", alignItems: "center", gap: 10, padding: "10px 14px", background: "#EEF4F7", border: "1px solid #C7DDE6", borderRadius: 10, cursor: "pointer", width: "100%", textAlign: "left" }}>
+                      <div style={{ width: 32, height: 32, borderRadius: 8, background: "#1D546D", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                      </div>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: "#1D546D" }}>Post-Workshop Resources</p>
+                        <p style={{ margin: 0, fontSize: 11, color: "#5F9598" }}>Materials & references</p>
+                      </div>
+                    </button>
                   </div>
                 )}
               </div>
@@ -458,6 +492,40 @@ const FacultyWorkshop = () => {
           </div>
         ))}</> }
       </div>
+
+      {/* FEEDBACK POPUP */}
+      {feedbackPopup && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(4,24,34,0.55)", display: "flex", alignItems: "center", justifyContent: "center", zIndex: 1001, padding: 20 }}
+          onClick={() => setFeedbackPopup(null)}>
+          <div style={{ background: "#fff", borderRadius: 20, width: "100%", maxWidth: 420, boxShadow: "0 24px 64px rgba(0,0,0,0.22)", overflow: "hidden" }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ background: "linear-gradient(135deg, #1D546D, #5F9598)", padding: "24px 28px", textAlign: "center" }}>
+              <h3 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: "#fff" }}>Student Feedback</h3>
+              <p style={{ margin: "4px 0 0", fontSize: 13, color: "rgba(255,255,255,0.8)" }}>{feedbackPopup.studentName}</p>
+            </div>
+            <div style={{ padding: "24px 28px" }}>
+              <p style={{ margin: "0 0 10px", fontSize: 13, fontWeight: 700, color: "#374151" }}>Rating</p>
+              <div style={{ display: "flex", gap: 6, marginBottom: 16 }}>
+                {[1,2,3,4,5].map(n => (
+                  <span key={n} style={{ fontSize: 28, color: n <= feedbackPopup.feedbackRating ? "#F59E0B" : "#E2E8F0" }}>★</span>
+                ))}
+                <span style={{ fontSize: 14, fontWeight: 700, color: "#1D546D", alignSelf: "center", marginLeft: 6 }}>{feedbackPopup.feedbackRating}/5</span>
+              </div>
+              {feedbackPopup.feedbackText ? (
+                <div style={{ background: "#EEF4F7", borderRadius: 12, padding: "14px 16px", border: "1px solid #C7DDE6" }}>
+                  <p style={{ margin: 0, fontSize: 13, color: "#1D546D", lineHeight: 1.7 }}>{feedbackPopup.feedbackText}</p>
+                </div>
+              ) : (
+                <p style={{ fontSize: 13, color: "#94A3B8", fontStyle: "italic" }}>No written comment provided.</p>
+              )}
+              <button onClick={() => setFeedbackPopup(null)}
+                style={{ marginTop: 20, width: "100%", padding: "11px 0", borderRadius: 10, border: "none", background: "#1D546D", color: "#fff", fontWeight: 700, fontSize: 14, cursor: "pointer" }}>
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* CREATE MODAL */}
       {showCreate && (
@@ -491,18 +559,6 @@ const FacultyWorkshop = () => {
                   </select></div>
               </div>
 
-              {(form.mode === "Online" || form.mode === "Hybrid") && (
-                <div><label style={labelStyle}>Meeting Link <span style={{ color: "#ef4444" }}>*</span></label>
-                  <input style={inputStyle} placeholder="https://meet.google.com/..." value={form.meetLink}
-                    onChange={(e) => setForm((f) => ({ ...f, meetLink: e.target.value }))} />
-                  {form.meetLink && !/^https?:\/\//.test(form.meetLink) && (
-                    <p style={{ fontSize: 12, color: "#ef4444", margin: "4px 0 0" }}>✗ Enter a valid URL starting with https://</p>
-                  )}
-                  {form.meetLink && /^https?:\/\//.test(form.meetLink) && (
-                    <p style={{ fontSize: 12, color: "green", margin: "4px 0 0" }}>✓ Valid</p>
-                  )}
-                </div>
-              )}
 
               <div><label style={labelStyle}>Capacity</label>
                 <input type="number" style={inputStyle} placeholder="Max students" value={form.capacity} onChange={(e) => setForm((f) => ({ ...f, capacity: e.target.value }))} /></div>

@@ -1,11 +1,11 @@
 import React, { useState, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../context/ThemeContext";
-import { FiSun, FiMoon } from "react-icons/fi";
 import logo from "../assets/gradlink-dark.png";
 import useWebSocketNotifications, { getIcon } from "../hooks/useWebSocketNotifications";
 import useUnreadMessages from "../hooks/useUnreadMessages";
+
+const colors = { card: "#FFFFFF", bg: "#F4F7FA", border: "#E5E7EB", textPrimary: "#0F0E0E", textSecondary: "#6B7280" };
 
 const timeAgo = (dt) => {
   if (!dt) return "";
@@ -19,24 +19,23 @@ const timeAgo = (dt) => {
 };
 
 const navLinks = [
-  ["Mentorship", "/alumni-mentorship"],
-  ["Posts",      "/alumni-post"],
-  ["Directory",  "/directory"],
+  ["Mentorship",  "/alumni-mentorship"],
+  ["Posts",       "/alumni-post"],
+  ["Directory",   "/directory"],
+  ["Career",      "/alumni-career"],
+  ["Internships", "/alumni-internships"],
+  ["Workshops",   "/alumni-workshops"],
+  ["Sessions",    "/alumni/mentoring-session"],
+  ["Badges",      "/alumni-badges"],
 ];
 
 const menuPages = [
-  { label: "Dashboard",   path: "/alumni-dashboard" },
-  { label: "Profile",     path: "/alumni-profile" },
-  { label: "Career",      path: "/alumni-career" },
-  { label: "Internships", path: "/alumni-internships" },
-  { label: "Workshops",   path: "/alumni-workshops" },
-  { label: "Badges",      path: "/alumni-badges" },
+  { label: "Profile", path: "/alumni-profile" },
 ];
 
 const AlumniHeader = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const { theme, toggleTheme, colors } = useTheme();
   const dropdownRef = useRef(null);
   const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
 
@@ -165,11 +164,6 @@ const AlumniHeader = () => {
                   {unreadMessages > 9 ? "9+" : unreadMessages}
                 </span>
               )}
-            </div>
-
-            {/* Theme toggle */}
-            <div onClick={toggleTheme} style={{ cursor: "pointer", padding: 6, borderRadius: 8 }}>
-              {theme === "light" ? <FiMoon size={22} color="#E2E8F0" /> : <FiSun size={22} color="#E2E8F0" />}
             </div>
 
             {/* Three-dot menu */}

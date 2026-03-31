@@ -117,7 +117,7 @@ const AlumniWorkshop = () => {
           </div>
           <p style={{ margin: "0 0 2px", fontSize: 12, color: colors.textSecondary }}>🎓 {w.topic} &nbsp;|&nbsp; 📅 {w.date}{w.time ? ` • ${w.time}` : ""} &nbsp;|&nbsp; 📍 {w.location}</p>
           <p style={{ margin: "0 0 2px", fontSize: 12, color: colors.textSecondary }}>👨‍🏫 Faculty: {w.facultyName} &nbsp;|&nbsp; 🖥 {w.mode}</p>
-          {w.meetLink && <p style={{ margin: "2px 0 0", fontSize: 12 }}>🔗 <a href={w.meetLink} target="_blank" rel="noreferrer" style={{ color: "#1D546D" }}>{w.meetLink}</a></p>}
+          {w.meetLink && w.alumniStatus === "Accepted" && <p style={{ margin: "2px 0 0", fontSize: 12 }}>🔗 <a href={w.meetLink} target="_blank" rel="noreferrer" style={{ color: "#1D546D" }}>{w.meetLink}</a></p>}
           {w.description && <p style={{ margin: "6px 0 0", fontSize: 13, color: colors.textSecondary }}>{w.description}</p>}
           {w.alumniPreparationNote && (
             <div style={{ marginTop: 8, padding: "8px 12px", background: "#F0FDF4", borderRadius: 8, border: "1px solid #BBF7D0" }}>
@@ -138,23 +138,23 @@ const AlumniWorkshop = () => {
           {/* Step 2: Accept/Decline */}
           {w.alumniStatus === "Pending" && (
             <div style={{ display: "flex", gap: 8 }}>
-              <button onClick={() => { setResponseModal(w); setPrepNote(""); }} style={btn("#16A34A")}>✅ Accept</button>
+              <button onClick={() => { setResponseModal(w); setPrepNote(""); }} style={btn("#1D546D")}>Accept</button>
               <button onClick={async () => {
                 await fetch(`${BASE}/${w.id}/alumni-response`, {
                   method: "PATCH", headers: { "Content-Type": "application/json" },
                   body: JSON.stringify({ status: "Declined", note: "" }),
                 });
                 setWorkshops((p) => p.map((x) => x.id === w.id ? { ...x, alumniStatus: "Declined" } : x));
-              }} style={btn("#EF4444")}>❌ Decline</button>
+              }} style={{ ...btn("#EEF4F7", "#1D546D"), border: "1px solid #C7DDE6" }}>Decline</button>
             </div>
           )}
 
           {/* Step 10: Post Resources */}
           {w.alumniStatus === "Accepted" && w.workshopStatus === "Completed" && !w.resources && (
-            <button onClick={() => { setResourceModal(w); setResourceText(""); }} style={btn("#7C3AED")}>📚 Post Resources</button>
+            <button onClick={() => { setResourceModal(w); setResourceText(""); }} style={btn("#1D546D")}>Post Resources</button>
           )}
           {w.resources && (
-            <button onClick={() => { setResourceModal(w); setResourceText(w.resources); }} style={{ ...btn("#F5F3FF", "#7C3AED"), border: "1px solid #DDD6FE" }}>✏️ Edit Resources</button>
+            <button onClick={() => { setResourceModal(w); setResourceText(w.resources); }} style={{ ...btn("#EEF4F7", "#1D546D"), border: "1px solid #C7DDE6" }}>Edit Resources</button>
           )}
         </div>
       </div>
@@ -409,8 +409,8 @@ const AlumniWorkshop = () => {
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, padding: "14px 24px", borderTop: "1px solid #E2E8F0" }}>
               <button onClick={() => setResponseModal(null)} style={{ padding: "9px 18px", borderRadius: 8, border: "1px solid #E2E8F0", background: "#fff", fontWeight: 600, cursor: "pointer", color: "#475569" }}>Cancel</button>
               <button onClick={() => handleResponse("Accepted")} disabled={submitting}
-                style={{ padding: "9px 22px", borderRadius: 8, border: "none", background: "#16A34A", color: "#fff", fontWeight: 600, cursor: "pointer", opacity: submitting ? 0.7 : 1 }}>
-                {submitting ? "Accepting..." : "✅ Accept"}
+                style={{ padding: "9px 22px", borderRadius: 8, border: "none", background: "#1D546D", color: "#fff", fontWeight: 600, cursor: "pointer", opacity: submitting ? 0.7 : 1 }}>
+                {submitting ? "Accepting..." : "Accept"}
               </button>
             </div>
           </div>
@@ -434,8 +434,8 @@ const AlumniWorkshop = () => {
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 10, padding: "14px 24px", borderTop: "1px solid #E2E8F0" }}>
               <button onClick={() => setResourceModal(null)} style={{ padding: "9px 18px", borderRadius: 8, border: "1px solid #E2E8F0", background: "#fff", fontWeight: 600, cursor: "pointer", color: "#475569" }}>Cancel</button>
               <button onClick={handlePostResources} disabled={submitting || !resourceText.trim()}
-                style={{ padding: "9px 22px", borderRadius: 8, border: "none", background: "#7C3AED", color: "#fff", fontWeight: 600, cursor: "pointer", opacity: (submitting || !resourceText.trim()) ? 0.6 : 1 }}>
-                {submitting ? "Posting..." : "📚 Post Resources"}
+                style={{ padding: "9px 22px", borderRadius: 8, border: "none", background: "#1D546D", color: "#fff", fontWeight: 600, cursor: "pointer", opacity: (submitting || !resourceText.trim()) ? 0.6 : 1 }}>
+                {submitting ? "Posting..." : "Post Resources"}
               </button>
             </div>
           </div>

@@ -46,13 +46,14 @@ const AdminEvents = () => {
     <div style={{ minHeight: "100vh", background: colors.bg, fontFamily: "Segoe UI, sans-serif" }}>
       <AdminHeader />
 
+      <div style={{ background: "#fff", borderBottom: "1px solid #E5E7EB", padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span style={{ fontSize: 15, fontWeight: 700, color: "#0F0E0E" }}>All Events</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: "#6B7280" }}>Browse all events created across the portal</span>
+      </div>
+
       <div style={{ padding: "30px 40px" }}>
-        {/* Page Title */}
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "6px" }}>
-          <FiCalendar size={22} color={colors.accent} />
-          <h2 style={{ margin: 0, color: colors.textPrimary, fontSize: "22px" }}>All Events</h2>
-        </div>
-        <p style={{ color: colors.textSecondary, marginBottom: "24px" }}>Browse all events created across the portal.</p>
 
         {/* Filters */}
         <div style={{ background: colors.card, borderRadius: "12px", border: `1px solid ${colors.border}`, padding: "16px 20px", marginBottom: "22px", display: "flex", gap: "12px", flexWrap: "wrap", alignItems: "center" }}>

@@ -34,15 +34,16 @@ const AdminHeader = () => {
   const [showMenu, setShowMenu] = useState(false);
 
   const navLinks = [
-    ["Alumni",    "/admin/manage-alumni"],
-    ["Faculty",   "/admin/manage-faculty"],
-    ["Students",  "/admin/manage-students"],
+    ["Dashboard",    "/admin-dashboard"],
+    ["Alumni",       "/admin/manage-alumni"],
+    ["Faculty",      "/admin/manage-faculty"],
+    ["Students",     "/admin/manage-students"],
+    ["Events",       "/admin/events"],
+    ["Queries",      "/admin/queries"],
+    ["Approvals",    "/admin/approvals"],
   ];
 
   const menuItems = [
-    { label: "View All Events",  path: "/admin/events" },
-    { label: "View Queries",     path: "/admin/queries" },
-    { label: "User Approvals",   path: "/admin/approvals" },
     { label: "Profile Settings", path: "/admin-profile" },
   ];
 

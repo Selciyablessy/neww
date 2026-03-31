@@ -226,6 +226,26 @@ public class WorkshopController {
         return null;
     }
 
+    // Faculty sets meet link
+    @PatchMapping("/{id}/meet-link")
+    public ResponseEntity<Workshop> setMeetLink(@PathVariable Long id, @RequestBody Map<String, String> body) {
+        Workshop updated = service.setMeetLink(id, body.get("meetLink"));
+        try {
+            // Notify registered students
+            service.getRegistrations(id).forEach(r -> {
+                try {
+                    notifService.createForRole(r.getStudentId(), "Student", "WORKSHOP_MEET_LINK",
+                        "Meeting link is now available for \"" + updated.getTitle() + "\". Check your workshops page.");
+                } catch (Exception ignored) {}
+            });
+            // Notify alumni
+            if (updated.getAlumniId() != null)
+                notifService.create(updated.getAlumniId(), "WORKSHOP_MEET_LINK",
+                    "Meeting link has been set for \"" + updated.getTitle() + "\".");
+        } catch (Exception ignored) {}
+        return ResponseEntity.ok(updated);
+    }
+
     // Step 10: Alumni posts resources
     @PatchMapping("/{id}/resources")
     public ResponseEntity<Workshop> postResources(@PathVariable Long id, @RequestBody Map<String, String> body) {

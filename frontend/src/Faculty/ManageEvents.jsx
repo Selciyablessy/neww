@@ -264,8 +264,14 @@ const ManageEvents = () => {
       <FacultyHeader />
 
       {/* ── MAIN ── */}
+      <div style={{ background: colors.bg, borderBottom: `1px solid ${colors.border}`, padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        <span style={{ fontSize: 15, fontWeight: 700, color: colors.textPrimary }}>Manage Events</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: colors.textSecondary }}>Organise alumni meets, webinars and academic events</span>
+      </div>
+
       <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "28px 24px 40px" }}>
-        <h1 style={{ margin: 0, fontSize: "26px", color: colors.textPrimary }}>Manage Events</h1>
 
         {/* FILTER PANEL */}
         <div style={{ ...card, padding: "18px", marginBottom: "22px", display: "flex", gap: "14px", flexWrap: "wrap" }}>

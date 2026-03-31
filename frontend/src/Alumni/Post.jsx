@@ -6,6 +6,7 @@ import {
 } from "@mui/material";
 import MoreVertIcon from "@mui/icons-material/MoreVert";
 import ThumbUpAltOutlinedIcon from "@mui/icons-material/ThumbUpAltOutlined";
+import ThumbUpAltIcon from "@mui/icons-material/ThumbUpAlt";
 import ChatBubbleOutlineIcon from "@mui/icons-material/ChatBubbleOutline";
 import ImageIcon from "@mui/icons-material/Image";
 import EditIcon from "@mui/icons-material/Edit";
@@ -19,6 +20,10 @@ const Post = () => {
   const alumniId = loggedInUser.id;
   const [posts, setPosts] = useState([]);
   const [commentCounts, setCommentCounts] = useState({});
+  const [likedPosts, setLikedPosts] = useState(() => {
+    const saved = localStorage.getItem(`likedPosts_${alumniId}`);
+    return saved ? new Set(JSON.parse(saved)) : new Set();
+  });
   const [content, setContent] = useState("");
   const [image, setImage] = useState(null);
   const [anchorEl, setAnchorEl] = useState(null);
@@ -99,9 +104,20 @@ const Post = () => {
 
   // ===== LIKE POST =====
   const handleLike = async (id) => {
-    const res = await fetch(`http://localhost:8080/api/posts/${id}/like`, { method: "PATCH" });
-    const updated = await res.json();
-    setPosts((prev) => prev.map((p) => (p.id === id ? { ...p, likes: updated.likes } : p)));
+    const alreadyLiked = likedPosts.has(id);
+    const endpoint = alreadyLiked
+      ? `http://localhost:8080/api/posts/${id}/unlike`
+      : `http://localhost:8080/api/posts/${id}/like`;
+    await fetch(endpoint, { method: "PATCH" });
+    setPosts((prev) => prev.map((p) =>
+      p.id === id ? { ...p, likes: alreadyLiked ? Math.max((p.likes || 1) - 1, 0) : (p.likes || 0) + 1 } : p
+    ));
+    setLikedPosts((prev) => {
+      const next = new Set(prev);
+      alreadyLiked ? next.delete(id) : next.add(id);
+      localStorage.setItem(`likedPosts_${alumniId}`, JSON.stringify([...next]));
+      return next;
+    });
   };
 
   // ===== DELETE POST =====
@@ -304,8 +320,11 @@ const Post = () => {
 
                 {/* POST ACTIONS */}
                 <div className="post-actions">
-                  <Button startIcon={<ThumbUpAltOutlinedIcon />} onClick={() => handleLike(post.id)}>
-                    Like ({post.likes || 0})
+                  <Button
+                    startIcon={likedPosts.has(post.id) ? <ThumbUpAltIcon style={{ color: "#1D546D" }} /> : <ThumbUpAltOutlinedIcon />}
+                    onClick={() => handleLike(post.id)}
+                    style={{ color: likedPosts.has(post.id) ? "#1D546D" : undefined, fontWeight: likedPosts.has(post.id) ? 700 : 400 }}>
+                    {likedPosts.has(post.id) ? "Liked" : "Like"} ({post.likes || 0})
                   </Button>
                   <Button startIcon={<ChatBubbleOutlineIcon />} onClick={() => toggleComments(post.id)}>
                     Comment ({commentCounts[post.id] || 0})

@@ -2,25 +2,25 @@ import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  FiUsers, FiCalendar, FiTrendingUp,
-  FiMessageSquare, FiArrowUpRight, FiActivity,
-} from "react-icons/fi";
-import { LineChart, Line, XAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
+  AreaChart, Area, BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
+  CartesianGrid, Cell, RadialBarChart, RadialBar, Legend,
+} from "recharts";
 import logo from "../assets/sample.png";
 import useWebSocketNotifications, { getIcon } from "../hooks/useWebSocketNotifications";
 import useUnreadMessages from "../hooks/useUnreadMessages";
+
+const IcoUsers = ({ color = "currentColor", size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+const IcoCalendar = ({ color = "currentColor", size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>;
+const IcoTrend = ({ color = "currentColor", size = 20 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>;
+const IcoMsg = ({ color = "currentColor", size = 18 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>;
+const IcoArrow = ({ color = "currentColor", size = 14 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><line x1="7" y1="17" x2="17" y2="7"/><polyline points="7 7 17 7 17 17"/></svg>;
+const IcoActivity = ({ color = "currentColor", size = 18 }) => <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>;
 
 const C = {
   bg: "#F0F4F8", card: "#FFFFFF", header: "#0F0E0E",
   textPrimary: "#0F0E0E", textSecondary: "#6B7280",
   accent: "#1D546D", border: "#E5E7EB",
 };
-
-const analyticsData = [
-  { month: "Jan", users: 120 }, { month: "Feb", users: 210 },
-  { month: "Mar", users: 320 }, { month: "Apr", users: 450 },
-  { month: "May", users: 580 }, { month: "Jun", users: 720 },
-];
 
 const roleColor = (role) => {
   const map = {
@@ -30,6 +30,16 @@ const roleColor = (role) => {
     Admin:   { bg: "#FFFBEB", color: "#F59E0B" },
   };
   return map[role] || { bg: "#F3F4F6", color: "#6B7280" };
+};
+
+const CustomTooltip = ({ active, payload, label }) => {
+  if (!active || !payload?.length) return null;
+  return (
+    <div style={{ background: "#fff", border: "1px solid #E5E7EB", borderRadius: 10, padding: "10px 14px", fontSize: 13, boxShadow: "0 4px 20px rgba(0,0,0,0.1)" }}>
+      <p style={{ margin: 0, fontWeight: 700, color: "#0F0E0E" }}>{label || payload[0].name}</p>
+      <p style={{ margin: "4px 0 0", color: "#1D546D" }}>{payload[0].value}</p>
+    </div>
+  );
 };
 
 const timeAgo = (dt) => {
@@ -60,6 +70,9 @@ const AdminDashboard = () => {
     totalEvents: 0, pendingAlumni: 0, pendingFaculty: 0,
     pendingStudents: 0, activeMentorships: 0,
   });
+  const [alumni, setAlumni] = useState([]);
+  const [students, setStudents] = useState([]);
+  const [faculty, setFaculty] = useState([]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -71,6 +84,12 @@ const AdminDashboard = () => {
       .then((r) => r.ok ? r.json() : {})
       .then((d) => setStats((s) => ({ ...s, ...d })))
       .catch(() => {});
+    fetch("http://localhost:8080/api/alumni")
+      .then(r => r.ok ? r.json() : []).then(d => setAlumni(Array.isArray(d) ? d : [])).catch(() => {});
+    fetch("http://localhost:8080/api/student")
+      .then(r => r.ok ? r.json() : []).then(d => setStudents(Array.isArray(d) ? d : [])).catch(() => {});
+    fetch("http://localhost:8080/api/faculty")
+      .then(r => r.ok ? r.json() : []).then(d => setFaculty(Array.isArray(d) ? d : [])).catch(() => {});
   }, []);
 
   const quickActions = [
@@ -151,9 +170,17 @@ const AdminDashboard = () => {
         <img src={logo} alt="GradLink" style={{ height: 48, cursor: "pointer" }} onClick={() => navigate("/admin-dashboard")} />
         <div style={{ display: "flex", alignItems: "center", gap: 26, fontSize: 14, fontWeight: 500, color: "#E2E8F0" }}>
 
-          {/* Alumni, Faculty, Students nav links */}
-          {[["Alumni", "/admin/manage-alumni"], ["Faculty", "/admin/manage-faculty"], ["Students", "/admin/manage-students"]].map(([label, path]) => (
-            <span key={label} style={{ cursor: "pointer", fontSize: 14, fontWeight: 500, color: "#E2E8F0", borderBottom: "2px solid transparent", paddingBottom: 2 }} onClick={() => navigate(path)}>{label}</span>
+          {/* Nav links */}
+          {[
+            ["Alumni",    "/admin/manage-alumni"],
+            ["Faculty",   "/admin/manage-faculty"],
+            ["Students",  "/admin/manage-students"],
+            ["Events",    "/admin/events"],
+            ["Queries",   "/admin/queries"],
+            ["Approvals", "/admin/approvals"],
+          ].map(([label, path]) => (
+            <span key={label} onClick={() => navigate(path)}
+              style={{ cursor: "pointer", fontSize: 14, fontWeight: 500, color: "#E2E8F0", borderBottom: "2px solid transparent", paddingBottom: 2 }}>{label}</span>
           ))}
 
           {/* Inbox SVG icon */}
@@ -224,10 +251,7 @@ const AdminDashboard = () => {
                 <div style={{ position: "fixed", inset: 0, zIndex: 997 }} onClick={() => setShowMenu(false)} />
                 <div style={{ position: "absolute", top: 40, right: 0, width: 210, background: "#fff", borderRadius: 12, boxShadow: "0 10px 40px rgba(0,0,0,0.18)", zIndex: 998, overflow: "hidden", border: "1px solid #E5E7EB" }}>
                   {[
-                    { label: "View All Events", path: "/admin/events" },
-                    { label: "View Queries",    path: "/admin/queries" },
-                    { label: "User Approvals",  path: "/admin/approvals" },
-                    { label: "Profile Settings",path: "/admin-profile" },
+                    { label: "Profile Settings", path: "/admin-profile" },
                   ].map(p => (
                     <div key={p.path}
                       onClick={() => { setShowMenu(false); navigate(p.path); }}
@@ -292,10 +316,10 @@ const AdminDashboard = () => {
           </motion.div>
 
           {[
-            { title: "Total Alumni",   value: stats.totalAlumni,   icon: <FiUsers size={20} />,      color: "#1D546D", bg: "#E8F4F8" },
-            { title: "Total Faculty",  value: stats.totalFaculty,  icon: <FiTrendingUp size={20} />, color: "#0EA5E9", bg: "#E0F2FE" },
-            { title: "Total Students", value: stats.totalStudents, icon: <FiUsers size={20} />,      color: "#10B981", bg: "#ECFDF5" },
-            { title: "Total Events",   value: stats.totalEvents,   icon: <FiCalendar size={20} />,   color: "#8B5CF6", bg: "#F5F3FF" },
+            { title: "Total Alumni",   value: stats.totalAlumni,   icon: <IcoUsers color="#1D546D" />, color: "#1D546D", bg: "#E8F4F8" },
+            { title: "Total Faculty",  value: stats.totalFaculty,  icon: <IcoTrend color="#0EA5E9" />, color: "#0EA5E9", bg: "#E0F2FE" },
+            { title: "Total Students", value: stats.totalStudents, icon: <IcoUsers color="#10B981" />, color: "#10B981", bg: "#ECFDF5" },
+            { title: "Total Events",   value: stats.totalEvents,   icon: <IcoCalendar color="#8B5CF6" />, color: "#8B5CF6", bg: "#F5F3FF" },
           ].map((s, i) => (
             <motion.div key={i} whileHover={{ y: -4 }} transition={{ duration: 0.2 }}
               style={{ background: C.card, borderRadius: 16, padding: "20px 22px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}`, display: "flex", alignItems: "center", gap: 14 }}>
@@ -304,41 +328,98 @@ const AdminDashboard = () => {
                 <p style={{ margin: 0, fontSize: 24, fontWeight: 800, color: C.textPrimary }}>{s.value}</p>
                 <p style={{ margin: "2px 0 0", fontSize: 12, color: C.textSecondary }}>{s.title}</p>
               </div>
-              <FiArrowUpRight size={16} color={s.color} style={{ marginLeft: "auto" }} />
+              <IcoArrow color={s.color} />
             </motion.div>
           ))}
         </div>
 
-        {/* Bento Grid Bottom */}
-        <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 20, marginBottom: 24 }}>
-          <div style={{ background: C.card, borderRadius: 18, padding: "26px 28px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
-            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: C.textPrimary, display: "flex", alignItems: "center", gap: 8 }}>
-                <FiActivity size={18} color={C.accent} /> User Growth Analytics
-              </h3>
-              <span style={{ background: "#ECFDF5", color: "#10B981", fontSize: 12, fontWeight: 700, padding: "4px 12px", borderRadius: 20 }}>↑ 42% growth</span>
-            </div>
+        {/* Charts Row */}
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1.4fr 1fr", gap: 20, marginBottom: 24 }}>
+
+          {/* Radial Bar — User Role Overview */}
+          <div style={{ background: C.card, borderRadius: 18, padding: "24px 20px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
+            <p style={{ margin: "0 0 2px", fontWeight: 700, fontSize: 15, color: C.textPrimary }}>User Role Overview</p>
+            <p style={{ margin: "0 0 8px", fontSize: 12, color: C.textSecondary }}>Breakdown by role</p>
             <ResponsiveContainer width="100%" height={220}>
-              <LineChart data={analyticsData}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" />
-                <XAxis dataKey="month" tick={{ fontSize: 12, fill: C.textSecondary }} axisLine={false} tickLine={false} />
-                <Tooltip contentStyle={{ borderRadius: 10, border: "none", boxShadow: "0 4px 20px rgba(0,0,0,0.1)", fontSize: 13 }} />
-                <Line type="monotone" dataKey="users" stroke={C.accent} strokeWidth={3} dot={{ r: 4, fill: C.accent }} activeDot={{ r: 6 }} />
-              </LineChart>
+              <RadialBarChart
+                cx="50%" cy="50%" innerRadius={30} outerRadius={90}
+                data={[
+                  { name: "Students", value: stats.totalStudents, fill: "#10B981" },
+                  { name: "Alumni",   value: stats.totalAlumni,   fill: "#1D546D" },
+                  { name: "Faculty",  value: stats.totalFaculty,  fill: "#8B5CF6" },
+                ]}
+                startAngle={180} endAngle={-180}>
+                <RadialBar dataKey="value" cornerRadius={6} background={{ fill: "#F1F5F9" }} />
+                <Legend iconType="circle" iconSize={10} formatter={v => <span style={{ fontSize: 12, color: C.textPrimary }}>{v}</span>} />
+                <Tooltip content={<CustomTooltip />} />
+              </RadialBarChart>
             </ResponsiveContainer>
           </div>
 
+          {/* Area Chart — Alumni Batch Trend */}
           <div style={{ background: C.card, borderRadius: 18, padding: "24px 20px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
-            <h3 style={{ margin: "0 0 16px", fontSize: 15, fontWeight: 700, color: C.textPrimary }}>Quick Actions</h3>
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-              {quickActions.map((action, i) => (
-                <motion.div key={i} whileHover={{ x: 5 }} onClick={() => navigate(action.path)}
-                  style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "10px 14px", borderRadius: 10, cursor: "pointer", background: C.bg, fontSize: 13, fontWeight: 500, color: C.textPrimary }}>
-                  {action.title}
-                  <FiArrowUpRight size={14} color={C.textSecondary} />
-                </motion.div>
-              ))}
-            </div>
+            <p style={{ margin: "0 0 2px", fontWeight: 700, fontSize: 15, color: C.textPrimary }}>Alumni Batch Trend</p>
+            <p style={{ margin: "0 0 12px", fontSize: 12, color: C.textSecondary }}>Number of alumni per batch year</p>
+            <ResponsiveContainer width="100%" height={200}>
+              <AreaChart
+                data={(() => {
+                  const map = {};
+                  alumni.forEach(a => { const b = a.batch || "N/A"; map[b] = (map[b] || 0) + 1; });
+                  return Object.entries(map).sort((a, b) => a[0].localeCompare(b[0])).map(([batch, count]) => ({ batch, count }));
+                })()}
+                margin={{ top: 5, right: 10, left: -20, bottom: 0 }}>
+                <defs>
+                  <linearGradient id="alumniGrad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="5%" stopColor="#1D546D" stopOpacity={0.3} />
+                    <stop offset="95%" stopColor="#1D546D" stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
+                <XAxis dataKey="batch" tick={{ fontSize: 11, fill: C.textSecondary }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: C.textSecondary }} axisLine={false} tickLine={false} />
+                <Tooltip content={<CustomTooltip />} />
+                <Area type="monotone" dataKey="count" stroke="#1D546D" strokeWidth={2.5} fill="url(#alumniGrad)" dot={{ r: 4, fill: "#1D546D" }} activeDot={{ r: 6 }} />
+              </AreaChart>
+            </ResponsiveContainer>
+          </div>
+
+          {/* Stacked Bar — Approval Status per Role */}
+          <div style={{ background: C.card, borderRadius: 18, padding: "24px 20px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
+            <p style={{ margin: "0 0 2px", fontWeight: 700, fontSize: 15, color: C.textPrimary }}>Approval by Role</p>
+            <p style={{ margin: "0 0 12px", fontSize: 12, color: C.textSecondary }}>Approved vs Pending vs Rejected</p>
+            <ResponsiveContainer width="100%" height={200}>
+              <BarChart
+                data={[
+                  {
+                    role: "Alumni",
+                    Approved: alumni.filter(a => a.status === "Approved").length,
+                    Pending:  alumni.filter(a => a.status === "Pending").length,
+                    Rejected: alumni.filter(a => a.status === "Rejected").length,
+                  },
+                  {
+                    role: "Faculty",
+                    Approved: faculty.filter(f => f.status === "Approved").length,
+                    Pending:  faculty.filter(f => f.status === "Pending").length,
+                    Rejected: faculty.filter(f => f.status === "Rejected").length,
+                  },
+                  {
+                    role: "Students",
+                    Approved: students.filter(s => s.status === "Approved").length,
+                    Pending:  students.filter(s => s.status === "Pending").length,
+                    Rejected: students.filter(s => s.status === "Rejected").length,
+                  },
+                ]}
+                margin={{ top: 0, right: 10, left: -20, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#F3F4F6" vertical={false} />
+                <XAxis dataKey="role" tick={{ fontSize: 11, fill: C.textSecondary }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 11, fill: C.textSecondary }} axisLine={false} tickLine={false} />
+                <Tooltip content={<CustomTooltip />} />
+                <Legend iconType="circle" iconSize={9} formatter={v => <span style={{ fontSize: 11, color: C.textPrimary }}>{v}</span>} />
+                <Bar dataKey="Approved" stackId="a" fill="#10B981" radius={[0,0,0,0]} maxBarSize={40} />
+                <Bar dataKey="Pending"  stackId="a" fill="#F59E0B" maxBarSize={40} />
+                <Bar dataKey="Rejected" stackId="a" fill="#EF4444" radius={[4,4,0,0]} maxBarSize={40} />
+              </BarChart>
+            </ResponsiveContainer>
           </div>
         </div>
 
@@ -346,7 +427,7 @@ const AdminDashboard = () => {
         <div style={{ background: C.card, borderRadius: 18, padding: "26px 28px", boxShadow: "0 2px 12px rgba(0,0,0,0.06)", border: `1px solid ${C.border}` }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 18, flexWrap: "wrap", gap: 12 }}>
             <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <FiMessageSquare size={18} color={C.accent} />
+              <IcoMsg color={C.accent} />
               <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: C.textPrimary }}>Recent Queries</h3>
               <span style={{ background: "#E8F4F8", color: C.accent, fontSize: 11, fontWeight: 700, padding: "3px 10px", borderRadius: 20 }}>Latest 2</span>
             </div>

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from "react";
 import StudentHeader from "./StudentHeader";
 
 const BASE = "http://localhost:8080";
+const ARBEITNOW_URL = "https://www.arbeitnow.com/api/job-board-api";
 
 const STATUS_COLORS = {
   Applied: { bg: "#DBEAFE", text: "#1E40AF" },
@@ -29,12 +30,16 @@ export default function StudentInternships() {
   const fileRef = useRef();
 
   const [jobs, setJobs] = useState([]);
+  const [liveJobs, setLiveJobs] = useState([]);
+  const [skillTrends, setSkillTrends] = useState([]);
   const [myApplications, setMyApplications] = useState([]);
-  const [tab, setTab] = useState("browse"); // browse | myapps
+  const [tab, setTab] = useState("browse"); // browse | live | myapps
   const [applyingTo, setApplyingTo] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [filter, setFilter] = useState("All");
+  const [liveSearch, setLiveSearch] = useState("");
+  const [liveLoading, setLiveLoading] = useState(false);
 
   useEffect(() => {
     fetch(`${BASE}/api/jobs`)
@@ -46,6 +51,30 @@ export default function StudentInternships() {
       .then(r => r.ok ? r.json() : [])
       .then(setMyApplications)
       .catch(() => {});
+
+    // Fetch live jobs from Arbeitnow
+    setLiveLoading(true);
+    fetch(ARBEITNOW_URL)
+      .then(r => r.ok ? r.json() : { data: [] })
+      .then(json => {
+        const data = Array.isArray(json.data) ? json.data : [];
+        setLiveJobs(data);
+        // Build skill trends from tags
+        const freq = {};
+        data.forEach(job => {
+          (job.tags || []).forEach(tag => {
+            const t = tag.toLowerCase().trim();
+            if (t) freq[t] = (freq[t] || 0) + 1;
+          });
+        });
+        const sorted = Object.entries(freq)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 12)
+          .map(([skill, count]) => ({ skill, count }));
+        setSkillTrends(sorted);
+      })
+      .catch(() => {})
+      .finally(() => setLiveLoading(false));
   }, []);
 
   const isApplied = (jobId) => myApplications.some(a => a.jobId === jobId);
@@ -81,10 +110,23 @@ export default function StudentInternships() {
   };
 
   const filtered = filter === "All" ? jobs : jobs.filter(j => j.type === filter);
+  const filteredLive = liveJobs.filter(j =>
+    !liveSearch ||
+    j.title?.toLowerCase().includes(liveSearch.toLowerCase()) ||
+    j.company_name?.toLowerCase().includes(liveSearch.toLowerCase()) ||
+    (j.tags || []).some(t => t.toLowerCase().includes(liveSearch.toLowerCase()))
+  );
 
   return (
     <div style={{ fontFamily: "Segoe UI, sans-serif", background: colors.background, minHeight: "100vh" }}>
       <StudentHeader />
+
+      {/* PAGE HEADER */}
+      <div style={{ background: "#fff", borderBottom: `1px solid ${colors.border}`, padding: "14px 40px", display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: colors.primary }}>Jobs & Internships</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: colors.textLight }}>Explore opportunities posted by alumni and apply with your resume</span>
+      </div>
 
       {/* APPLY MODAL */}
       {applyingTo && (
@@ -120,13 +162,6 @@ export default function StudentInternships() {
       )}
 
       <main style={{ padding: "32px 40px" }}>
-        {/* HERO */}
-        <div style={{ background: "#fff", borderRadius: 16, border: `1px solid ${colors.border}`, padding: "24px 28px", marginBottom: 24, boxShadow: "0 4px 14px rgba(0,0,0,0.04)" }}>
-          <h1 style={{ margin: 0, fontSize: 26, color: colors.primary }}>Job & Internship Opportunities</h1>
-          <p style={{ color: colors.textLight, marginTop: 8, fontSize: 14 }}>
-            Explore opportunities posted by alumni. Apply with your resume and track your application status.
-          </p>
-        </div>
 
         {/* STATS */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 28 }}>
@@ -143,10 +178,35 @@ export default function StudentInternships() {
           ))}
         </div>
 
+        {/* SKILL TRENDS */}
+        {skillTrends.length > 0 && (
+          <div style={{ background: "#fff", borderRadius: 14, border: `1px solid ${colors.border}`, padding: "20px 24px", marginBottom: 24, boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
+            <h3 style={{ margin: "0 0 14px", fontSize: 15, color: colors.primary, fontWeight: 700 }}>🔥 Trending Skills in Live Job Market</h3>
+            <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+              {skillTrends.map(({ skill, count }, i) => {
+                const max = skillTrends[0].count;
+                const intensity = Math.round((count / max) * 100);
+                const bg = intensity > 70 ? "#1D546D" : intensity > 40 ? "#5F9598" : "#E8F4F8";
+                const fg = intensity > 40 ? "#fff" : colors.primary;
+                return (
+                  <span key={skill} style={{ padding: "5px 12px", borderRadius: 20, background: bg, color: fg, fontSize: 12, fontWeight: 600, cursor: "pointer" }}
+                    onClick={() => { setTab("live"); setLiveSearch(skill); }}>
+                    {skill} <span style={{ opacity: 0.75 }}>({count})</span>
+                  </span>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         {/* TABS + FILTER */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
           <div style={{ display: "flex", gap: 4, background: "#fff", borderRadius: 10, padding: 4, border: `1px solid ${colors.border}` }}>
-            {[{ key: "browse", label: "Browse Listings" }, { key: "myapps", label: `My Applications (${myApplications.length})` }].map(t => (
+            {[
+              { key: "browse", label: "Alumni Listings" },
+              { key: "live", label: `Live Jobs (${liveJobs.length})` },
+              { key: "myapps", label: `My Applications (${myApplications.length})` },
+            ].map(t => (
               <button key={t.key} onClick={() => setTab(t.key)}
                 style={{ padding: "8px 18px", borderRadius: 8, border: "none", background: tab === t.key ? colors.secondary : "transparent", color: tab === t.key ? "#fff" : colors.textLight, fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
                 {t.label}
@@ -162,6 +222,13 @@ export default function StudentInternships() {
                 </button>
               ))}
             </div>
+          )}
+          {tab === "live" && (
+            <input
+              type="text" placeholder="Search by title, company or skill..."
+              value={liveSearch} onChange={e => setLiveSearch(e.target.value)}
+              style={{ padding: "8px 16px", borderRadius: 20, border: `1px solid ${colors.border}`, fontSize: 13, outline: "none", width: 280 }}
+            />
           )}
         </div>
 
@@ -220,6 +287,50 @@ export default function StudentInternships() {
                 </div>
               );
             })}
+          </div>
+        )}
+
+        {/* LIVE JOBS TAB */}
+        {tab === "live" && (
+          <div>
+            {liveLoading && (
+              <div style={{ textAlign: "center", padding: 60, color: colors.textLight }}>Loading live jobs...</div>
+            )}
+            {!liveLoading && filteredLive.length === 0 && (
+              <div style={{ textAlign: "center", padding: 60, color: colors.textLight }}>No live jobs found.</div>
+            )}
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(340px, 1fr))", gap: 20 }}>
+              {filteredLive.slice(0, 30).map((job, i) => (
+                <div key={i} style={{ background: "#fff", padding: 24, borderRadius: 14, border: `1px solid ${colors.border}`, boxShadow: "0 4px 14px rgba(6,30,41,0.05)", transition: "all 0.2s" }}
+                  onMouseEnter={e => { e.currentTarget.style.transform = "translateY(-3px)"; e.currentTarget.style.boxShadow = "0 8px 24px rgba(6,30,41,0.1)"; }}
+                  onMouseLeave={e => { e.currentTarget.style.transform = "translateY(0)"; e.currentTarget.style.boxShadow = "0 4px 14px rgba(6,30,41,0.05)"; }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 10 }}>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <h3 style={{ margin: 0, fontSize: 16, color: colors.primary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{job.title}</h3>
+                      <p style={{ margin: "3px 0 0", fontSize: 13, color: colors.secondary, fontWeight: 600 }}>{job.company_name}</p>
+                    </div>
+                    {job.remote && (
+                      <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: "#DCFCE7", color: "#14532D", flexShrink: 0, marginLeft: 8 }}>Remote</span>
+                    )}
+                  </div>
+                  <div style={{ fontSize: 13, color: colors.textLight, lineHeight: 1.9, marginBottom: 10 }}>
+                    {job.location && <div>📍 {job.location}</div>}
+                    {job.job_types?.length > 0 && <div>💼 {job.job_types.join(", ")}</div>}
+                  </div>
+                  {job.tags?.length > 0 && (
+                    <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginBottom: 14 }}>
+                      {job.tags.slice(0, 5).map(tag => (
+                        <span key={tag} style={{ padding: "3px 9px", background: "#F3F4F6", borderRadius: 6, fontSize: 11, color: colors.primary }}>{tag}</span>
+                      ))}
+                    </div>
+                  )}
+                  <a href={job.url} target="_blank" rel="noreferrer"
+                    style={{ display: "block", width: "100%", padding: 10, borderRadius: 8, border: "none", background: colors.secondary, color: "#fff", fontWeight: 600, fontSize: 14, cursor: "pointer", textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>
+                    View & Apply →
+                  </a>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

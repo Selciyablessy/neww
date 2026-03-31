@@ -13,7 +13,6 @@ const StudentMentorship = () => {
 
   const [student, setStudent] = useState(stored);
   const [formData, setFormData] = useState({ topic: "", skillsNeeded: "", message: "" });
-  const [requests, setRequests] = useState([]);
   const [showDialog, setShowDialog] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -22,14 +21,9 @@ const StudentMentorship = () => {
 
   useEffect(() => {
     if (!stored.id) return;
-    // Fetch fresh student data to get latest mentorId
     fetch(`http://localhost:8080/api/student/${stored.id}`)
       .then((r) => r.ok ? r.json() : null)
       .then((d) => { if (d) setStudent(d); })
-      .catch(() => {});
-    fetch(`http://localhost:8080/api/mentorship/student/${stored.id}`)
-      .then((r) => r.ok ? r.json() : [])
-      .then((d) => setRequests(Array.isArray(d) ? d : []))
       .catch(() => {});
   }, []);
 
@@ -55,7 +49,6 @@ const StudentMentorship = () => {
       });
       if (!res.ok) throw new Error(await res.text());
       const created = await res.json();
-      setRequests((prev) => [created, ...prev]);
       setFormData({ topic: "", skillsNeeded: "", message: "" });
       setShowDialog(true);
     } catch (err) {
@@ -64,24 +57,17 @@ const StudentMentorship = () => {
     setSubmitting(false);
   };
 
-  const statusInfo = (s) => ({
-    PendingFaculty: { label: "Waiting for Faculty Review", color: "#F59E0B" },
-    PendingAlumni:  { label: "Forwarded to Alumni",       color: "#3B82F6" },
-    Accepted:       { label: "Mentor Assigned ✓",          color: "#10B981" },
-    RejectedByAlumni: { label: "Alumni Unavailable",      color: "#EF4444" },
-    Completed:      { label: "Completed",                  color: "#6B7280" },
-  }[s] || { label: s, color: "#6B7280" });
-
   const inputStyle = { width: "100%", padding: "10px 14px", borderRadius: "8px", border: `1px solid ${colors.border}`, fontSize: "14px", boxSizing: "border-box", marginTop: "6px", outline: "none" };
 
   return (
     <div style={{ fontFamily: "Segoe UI, sans-serif", background: colors.background, minHeight: "100vh", display: "flex", flexDirection: "column" }}>
       <StudentHeader />
+      <div style={{ background: "#fff", borderBottom: `1px solid ${colors.border}`, padding: "14px 40px", display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: colors.primary }}>Mentorship Portal</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: colors.textLight }}>Submit a request and get connected with a suitable alumni mentor</span>
+      </div>
       <main style={{ flex: 1, padding: "40px" }}>
-        <h2 style={{ color: colors.primary, marginBottom: "6px" }}>Mentorship Portal</h2>
-        <p style={{ color: colors.textLight, marginBottom: "28px", fontSize: "14px" }}>
-          Submit a request — your assigned mentor (faculty) will review it and forward it to a suitable alumni mentor.
-        </p>
 
         {!hasMentor && (
           <div style={{ background: "#FEF3C7", border: "1px solid #F59E0B", borderRadius: "10px", padding: "16px 20px", marginBottom: "28px", color: "#92400E", fontSize: "14px", fontWeight: 500 }}>
@@ -109,38 +95,18 @@ const StudentMentorship = () => {
               <textarea value={formData.message} onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                 rows="3" placeholder="Describe what you need help with..." style={{ ...inputStyle, resize: "vertical" }} required />
             </div>
-            <button type="submit" disabled={submitting || !hasMentor}
-              style={{ padding: "10px 24px", backgroundColor: submitting ? "#9CA3AF" : colors.secondary, color: "#fff", border: "none", borderRadius: "8px", cursor: submitting ? "not-allowed" : "pointer", fontWeight: "600", fontSize: "14px" }}>
-              {submitting ? "Submitting..." : "Submit Request"}
-            </button>
+            <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
+              <button type="submit" disabled={submitting || !hasMentor}
+                style={{ padding: "10px 24px", backgroundColor: submitting ? "#9CA3AF" : colors.secondary, color: "#fff", border: "none", borderRadius: "8px", cursor: submitting ? "not-allowed" : "pointer", fontWeight: "600", fontSize: "14px" }}>
+                {submitting ? "Submitting..." : "Submit Request"}
+              </button>
+              <button type="button" onClick={() => navigate("/my-mentorship")}
+                style={{ padding: "10px 24px", backgroundColor: "#fff", color: colors.secondary, border: `1px solid ${colors.secondary}`, borderRadius: "8px", cursor: "pointer", fontWeight: "600", fontSize: "14px" }}>
+                Track My Requests
+              </button>
+            </div>
           </form>
         </div>
-
-        {/* TRACK STATUS */}
-        <h3 style={{ marginBottom: "15px", color: colors.secondary }}>Track My Requests</h3>
-        {requests.length === 0 ? (
-          <p style={{ color: colors.textLight }}>No mentorship requests yet.</p>
-        ) : (
-          <div style={{ display: "grid", gap: "16px" }}>
-            {requests.map((req) => {
-              const { label, color } = statusInfo(req.status);
-              return (
-                <div key={req.id} style={{ background: colors.card, padding: "20px", borderRadius: "12px", border: `1px solid ${colors.border}`, boxShadow: "0 5px 18px rgba(6,30,41,0.05)" }}>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-                    <div>
-                      <h4 style={{ margin: "0 0 4px", color: colors.primary }}>{req.topic}</h4>
-                      <p style={{ fontSize: "13px", color: colors.textLight, margin: "0 0 4px" }}>{req.message}</p>
-                      {req.skillsNeeded && <p style={{ fontSize: "12px", color: colors.accent, margin: 0 }}>Skills: {req.skillsNeeded}</p>}
-                    </div>
-                    <span style={{ padding: "5px 12px", borderRadius: "20px", fontSize: "12px", fontWeight: "600", background: color + "20", color, whiteSpace: "nowrap", marginLeft: "12px" }}>
-                      {label}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        )}
       </main>
 
       {showDialog && (
@@ -149,10 +115,6 @@ const StudentMentorship = () => {
             <h3 style={{ color: colors.secondary }}>Request Submitted 🎉</h3>
             <p style={{ fontSize: "14px", marginTop: "10px" }}>Your request has been sent to faculty for review. You'll be notified once a mentor is assigned.</p>
             <div style={{ marginTop: "20px", display: "flex", gap: "10px" }}>
-              <button onClick={() => { setShowDialog(false); navigate("/my-mentorship"); }}
-                style={{ flex: 1, padding: "8px", backgroundColor: colors.secondary, color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: "600" }}>
-                Track Request
-              </button>
               <button onClick={() => setShowDialog(false)}
                 style={{ flex: 1, padding: "8px", backgroundColor: "#E5E7EB", border: "none", borderRadius: "8px", cursor: "pointer" }}>
                 Close

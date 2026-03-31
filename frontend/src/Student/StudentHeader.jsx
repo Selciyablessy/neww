@@ -28,10 +28,7 @@ const StudentHeader = () => {
   };
 
   const allPages = [
-    { label: "Home",        path: "/student-dashboard" },
-    { label: "Sessions",    path: "/my-mentorship" },
-    { label: "Internships", path: "/student-internships" },
-    { label: "Profile",     path: "/student-profile" },
+    { label: "Profile", path: "/student-profile" },
   ];
 
   const colors = {
@@ -99,8 +96,8 @@ const StudentHeader = () => {
 
           <div style={{ display: "flex", alignItems: "center", gap: 26, fontSize: 14, fontWeight: 500, color: "#E2E8F0" }}>
 
-            {/* Outside nav: Alumni, Mentorship, Workshops */}
-            {[["Alumni", "/alumni-list"], ["Mentorship", "/request-mentorship"], ["Workshops", "/student-workshops"]].map(([label, path]) => (
+            {/* Nav links */}
+            {[["Dashboard", "/student-dashboard"], ["Alumni", "/alumni-list"], ["Mentorship", "/request-mentorship"], ["Workshops", "/student-workshops"], ["Sessions", "/my-mentorship"], ["Internships", "/student-internships"]].map(([label, path]) => (
               <span key={label} onClick={() => navigate(path)}
                 style={{ cursor: "pointer", color: location.pathname === path ? colors.accent : "#E2E8F0", fontWeight: location.pathname === path ? 600 : 500, borderBottom: location.pathname === path ? `2px solid ${colors.accent}` : "2px solid transparent", paddingBottom: 2 }}>
                 {label}

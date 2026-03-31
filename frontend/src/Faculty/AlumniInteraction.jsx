@@ -135,10 +135,16 @@ const AlumniInteraction = () => {
     <div style={{ fontFamily: "Segoe UI, sans-serif", background: colors.bg, minHeight: "100vh" }}>
       <FacultyHeader />
 
+      {/* Page Header */}
+      <div style={{ background: "#fff", borderBottom: `1px solid ${colors.border}`, padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+        <span style={{ fontSize: 15, fontWeight: 700, color: colors.textPrimary }}>Alumni Interaction</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: colors.textSecondary }}>Connect with alumni, view analytics and manage interactions</span>
+      </div>
+
       {/* ══ BODY ══ */}
       <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "28px 24px 48px" }}>
-
-        <h1 style={{ margin: 0, fontSize: "24px", fontWeight: 700, color: colors.textPrimary }}>Alumni Interaction</h1>
 
         {/* ══ ANALYTICS SECTION ══ */}
         <div style={{ marginTop: "24px", marginBottom: "16px", display: "flex", alignItems: "center", gap: "10px" }}>
@@ -316,7 +322,7 @@ const AlumniInteraction = () => {
           <div style={{ ...card, textAlign: "center", padding: "36px", marginBottom: "24px" }}>
             <div style={{ marginBottom: "10px", display: "flex", justifyContent: "center" }}>
             <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#F59E0B" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          </div>
+            </div>
             <p style={{ fontWeight: 600, fontSize: "16px", color: colors.textPrimary, margin: 0 }}>Request sent to {selectedAlumni.name}</p>
             <p style={{ color: colors.textSecondary, fontSize: "14px", marginTop: "6px" }}>Waiting for them to accept…</p>
           </div>

@@ -343,47 +343,65 @@ const navigate = useNavigate();
       </div>
 
       {/* ================= TOP ALUMNI SECTION ================= */}
-      <div style={{ background: "#F4F7FA", padding: "80px 0" }}>
+      <div style={{ background: "linear-gradient(135deg, #0F2A3F 0%, #1B3A52 100%)", padding: "80px 0" }}>
         <div style={{ ...container, textAlign: "center" }}>
-          <h2 style={{ color: "#1B3A52", marginBottom: 8, fontSize: 32, fontWeight: 800 }}>🏆 Top Alumni</h2>
-          <p style={{ color: "#6B7280", marginBottom: 48, fontSize: 15 }}>Recognized for their outstanding contributions in mentorship, workshops & internships</p>
-          <div style={{ display: "flex", justifyContent: "center", gap: 28, flexWrap: "wrap" }}>
-            {top3.length === 0 ? (
-              <p style={{ color: "#9CA3AF", fontSize: 14 }}>No alumni data yet.</p>
-            ) : top3.map((alumni, i) => (
-              <div key={alumni.id} style={{
-                background: medalBg[i],
-                borderRadius: 20,
-                padding: "32px 28px",
-                width: 260,
-                boxShadow: i === 0 ? "0 8px 32px rgba(245,158,11,0.18)" : "0 4px 16px rgba(0,0,0,0.07)",
-                border: `2px solid ${medalColors[i]}22`,
-                transform: i === 0 ? "scale(1.06)" : "scale(1)",
-                transition: "transform 0.3s",
-                textAlign: "center",
-              }}
-                onMouseEnter={e => e.currentTarget.style.transform = "scale(1.08)"}
-                onMouseLeave={e => e.currentTarget.style.transform = i === 0 ? "scale(1.06)" : "scale(1)"}
-              >
-                <div style={{ fontSize: 48, marginBottom: 8 }}>{medals[i]}</div>
-                <div style={{ width: 64, height: 64, borderRadius: "50%", background: `linear-gradient(135deg, #0F2A3F, #1B3A52)`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px", fontSize: 26, fontWeight: 700, color: "#fff" }}>
-                  {alumni.name?.charAt(0)?.toUpperCase() || "A"}
-                </div>
-                <h3 style={{ margin: "0 0 4px", fontSize: 17, fontWeight: 700, color: "#1B3A52" }}>{alumni.name}</h3>
-                {alumni.jobTitle && <p style={{ margin: "0 0 4px", fontSize: 13, color: "#1D546D", fontWeight: 500 }}>{alumni.jobTitle}</p>}
-                <p style={{ margin: "0 0 16px", fontSize: 12, color: "#6B7280" }}>{alumni.department}{alumni.batch ? ` · Batch ${alumni.batch}` : ""}</p>
-                <div style={{ display: "flex", justifyContent: "center", gap: 10, marginBottom: 16, flexWrap: "wrap" }}>
-                  <span style={{ background: "#E8F4F8", color: "#1D546D", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>🎓 {alumni.mentorCount} mentored</span>
-                  <span style={{ background: "#F5F3FF", color: "#8B5CF6", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>🎤 {alumni.workshopCount} workshops</span>
-                  <span style={{ background: "#ECFDF5", color: "#10B981", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>💼 {alumni.internshipCount} internships</span>
-                </div>
-                <div style={{ background: medalColors[i] + "22", borderRadius: 12, padding: "10px 0" }}>
-                  <p style={{ margin: 0, fontSize: 22, fontWeight: 800, color: medalColors[i] }}>{alumni.score}</p>
-                  <p style={{ margin: 0, fontSize: 11, color: "#6B7280", fontWeight: 600 }}>ACTIVITY SCORE</p>
-                </div>
-              </div>
-            ))}
+
+          {/* Section Header */}
+          <div style={{ marginBottom: 52 }}>
+            <span style={{ display: "inline-block", background: "rgba(244,162,97,0.15)", color: "#F4A261", fontSize: 12, fontWeight: 700, letterSpacing: "2px", padding: "6px 18px", borderRadius: 20, border: "1px solid rgba(244,162,97,0.3)", marginBottom: 16, textTransform: "uppercase" }}>Hall of Fame</span>
+            <h2 style={{ color: "#fff", fontSize: 36, fontWeight: 800, margin: "0 0 12px", letterSpacing: "-0.5px" }}>Top Alumni</h2>
+            <p style={{ color: "rgba(255,255,255,0.55)", fontSize: 15, maxWidth: 480, margin: "0 auto" }}>Recognized for outstanding contributions in mentorship, workshops and internships</p>
           </div>
+
+          {top3.length === 0 ? (
+            <p style={{ color: "rgba(255,255,255,0.4)", fontSize: 14 }}>No alumni data yet.</p>
+          ) : (
+            <div style={{ display: "flex", justifyContent: "center", gap: 24, flexWrap: "wrap", alignItems: "flex-end" }}>
+              {[top3[1], top3[0], top3[2]].filter(Boolean).map((alumni, idx) => {
+                const rank = top3.indexOf(alumni);
+                const heights = ["auto", "auto", "auto"];
+                const scales  = ["scale(1)", "scale(1.05)", "scale(1)"];
+                const accents = ["#94A3B8", "#F59E0B", "#B45309"];
+                const medalEmoji = ["🥈", "🥇", "🥉"];
+                const isFirst = rank === 0;
+                return (
+                  <div key={alumni.id} style={{ width: 260, background: "rgba(255,255,255,0.05)", borderRadius: 20, border: `1px solid ${accents[rank]}40`, backdropFilter: "blur(10px)", padding: "32px 24px 28px", transform: scales[rank], transition: "transform .3s", position: "relative", overflow: "hidden" }}
+                    onMouseEnter={e => e.currentTarget.style.transform = "scale(1.07)"}
+                    onMouseLeave={e => e.currentTarget.style.transform = scales[rank]}>
+
+                    {/* Top accent line */}
+                    <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 3, background: `linear-gradient(90deg, transparent, ${accents[rank]}, transparent)` }} />
+
+                    {/* Medal */}
+                    <div style={{ fontSize: 36, marginBottom: 14 }}>{medalEmoji[rank]}</div>
+
+                    {/* Avatar */}
+                    <div style={{ width: 68, height: 68, borderRadius: "50%", background: `linear-gradient(135deg, ${accents[rank]}, #0F2A3F)`, display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 14px", fontSize: 26, fontWeight: 800, color: "#fff", border: `3px solid ${accents[rank]}60`, boxShadow: `0 0 20px ${accents[rank]}40` }}>
+                      {alumni.name?.charAt(0)?.toUpperCase()}
+                    </div>
+
+                    {/* Info */}
+                    <h3 style={{ margin: "0 0 4px", fontSize: 16, fontWeight: 800, color: "#fff" }}>{alumni.name}</h3>
+                    {alumni.jobTitle && <p style={{ margin: "0 0 4px", fontSize: 12, color: accents[rank], fontWeight: 600 }}>{alumni.jobTitle}</p>}
+                    <p style={{ margin: "0 0 18px", fontSize: 11, color: "rgba(255,255,255,0.4)" }}>{alumni.department}{alumni.batch ? ` · ${alumni.batch}` : ""}</p>
+
+                    {/* Stats */}
+                    <div style={{ display: "flex", justifyContent: "center", gap: 8, marginBottom: 18, flexWrap: "wrap" }}>
+                      <span style={{ background: "rgba(29,84,109,0.4)", color: "#93C5FD", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>🎓 {alumni.mentorCount}</span>
+                      <span style={{ background: "rgba(139,92,246,0.2)", color: "#C4B5FD", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>🎤 {alumni.workshopCount}</span>
+                      <span style={{ background: "rgba(16,185,129,0.15)", color: "#6EE7B7", fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20 }}>💼 {alumni.internshipCount}</span>
+                    </div>
+
+                    {/* Score */}
+                    <div style={{ background: `${accents[rank]}18`, border: `1px solid ${accents[rank]}30`, borderRadius: 12, padding: "10px 0" }}>
+                      <p style={{ margin: 0, fontSize: 24, fontWeight: 800, color: accents[rank] }}>{alumni.score}</p>
+                      <p style={{ margin: 0, fontSize: 10, color: "rgba(255,255,255,0.4)", fontWeight: 700, letterSpacing: "1.5px", textTransform: "uppercase" }}>Activity Score</p>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </div>
       </div>
 

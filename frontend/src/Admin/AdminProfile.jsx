@@ -69,10 +69,14 @@ const AdminProfile = () => {
     <div style={{ minHeight: "100vh", background: colors.bg, fontFamily: "Segoe UI, sans-serif" }}>
       <AdminHeader />
 
+      <div style={{ background: "#fff", borderBottom: "1px solid #E5E7EB", padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span style={{ fontSize: 15, fontWeight: 700, color: "#0F0E0E" }}>Admin Profile</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: "#6B7280" }}>View and update your admin account details</span>
+      </div>
+
       <div style={{ padding: "40px" }}>
-        <h2 style={{ color: colors.primary, marginBottom: "30px" }}>
-          Admin Profile
-        </h2>
 
         <div
           style={{

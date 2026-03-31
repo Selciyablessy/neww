@@ -1,24 +1,23 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Avatar } from "@mui/material";
-import WorkOutlineIcon from "@mui/icons-material/WorkOutline";
-import SchoolOutlinedIcon from "@mui/icons-material/SchoolOutlined";
-import PeopleAltOutlinedIcon from "@mui/icons-material/PeopleAltOutlined";
-import ArticleOutlinedIcon from "@mui/icons-material/ArticleOutlined";
-import EventNoteOutlinedIcon from "@mui/icons-material/EventNoteOutlined";
 import { useNavigate, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { useTheme } from "../context/ThemeContext";
-import { FiSun, FiMoon } from "react-icons/fi";
 import logo from "../assets/gradlink-dark.png";
 import useWebSocketNotifications, { getIcon } from "../hooks/useWebSocketNotifications";
 import useUnreadMessages from "../hooks/useUnreadMessages";
+
+const IcoSchool = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M6 12v5a6 3 0 0 0 12 0v-5"/></svg>;
+const IcoWork = () => <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#374151" strokeWidth="2"><rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"/></svg>;
+const IcoPeople = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>;
+const IcoArticle = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>;
+const IcoEvent = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>;
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
   const dropdownRef = useRef(null);
-  const { theme, toggleTheme, colors } = useTheme();
+  const { theme, toggleTheme, colors } = { theme: "light", toggleTheme: () => {}, colors: { bg: "#F4F7FA", card: "#FFFFFF", border: "#E5E7EB", textPrimary: "#0F0E0E", textSecondary: "#6B7280" } };
   const [showNotifications, setShowNotifications] = useState(false);
   const [showLogout, setShowLogout] = useState(false);
   const [showMenu, setShowMenu] = useState(false);
@@ -100,12 +99,7 @@ const Dashboard = () => {
   const completion = calcCompletion();
 
   const allPages = [
-    { label: "Dashboard",   path: "/alumni-dashboard" },
-    { label: "Profile",     path: "/alumni-profile" },
-    { label: "Career",      path: "/alumni-career" },
-    { label: "Internships", path: "/alumni-internships" },
-    { label: "Workshops",   path: "/alumni-workshops" },
-    { label: "Badges",      path: "/alumni-badges" },
+    { label: "Profile", path: "/alumni-profile" },
   ];
 
   const card = {
@@ -168,7 +162,7 @@ const Dashboard = () => {
 
           <div style={{ display: "flex", alignItems: "center", gap: 26 }} ref={dropdownRef}>
             {/* Outside nav: Mentorship, Posts, Directory */}
-            {[["Mentorship", "/alumni-mentorship"], ["Posts", "/alumni-post"], ["Directory", "/directory"]].map(([label, path]) => (
+            {[["Mentorship", "/alumni-mentorship"], ["Posts", "/alumni-post"], ["Directory", "/directory"], ["Career", "/alumni-career"], ["Internships", "/alumni-internships"], ["Workshops", "/alumni-workshops"], ["Sessions", "/alumni/mentoring-session"], ["Badges", "/alumni-badges"]].map(([label, path]) => (
               <span key={label} onClick={() => navigate(path)}
                 style={{ cursor: "pointer", fontSize: 14, color: location.pathname === path ? "#5F9598" : "#E2E8F0", fontWeight: location.pathname === path ? 600 : 500, borderBottom: location.pathname === path ? "2px solid #5F9598" : "2px solid transparent", paddingBottom: 2, transition: "all 0.2s ease" }}>
                 {label}
@@ -230,10 +224,7 @@ const Dashboard = () => {
               )}
             </div>
 
-            {/* Theme toggle */}
-            <div onClick={toggleTheme} style={{ cursor: "pointer", padding: 6, borderRadius: 8 }}>
-              {theme === "light" ? <FiMoon size={22} color="#E2E8F0" /> : <FiSun size={22} color="#E2E8F0" />}
-            </div>
+            {/* Theme toggle removed */}
 
             {/* Three-dot menu */}
             <div style={{ position: "relative" }}>
@@ -291,12 +282,12 @@ const Dashboard = () => {
               <div style={{ display: "flex", justifyContent: "center", gap: 8, flexWrap: "wrap", marginTop: 6 }}>
                 {user.department && (
                   <span style={{ fontSize: 12, background: "#e8f0f2", color: "#374151", padding: "3px 10px", borderRadius: 20, display: "flex", alignItems: "center", gap: 4 }}>
-                    <SchoolOutlinedIcon style={{ fontSize: 12 }} />{user.department}
+                    <IcoSchool />{user.department}
                   </span>
                 )}
                 {user.batch && (
                   <span style={{ fontSize: 12, background: "#e8f0f2", color: "#374151", padding: "3px 10px", borderRadius: 20, display: "flex", alignItems: "center", gap: 4 }}>
-                    <WorkOutlineIcon style={{ fontSize: 12 }} />Batch {user.batch}
+                    <IcoWork />Batch {user.batch}
                   </span>
                 )}
               </div>
@@ -323,8 +314,8 @@ const Dashboard = () => {
             <p style={{ fontWeight: 700, fontSize: 14, marginBottom: 14, color: colors.textPrimary }}>Alumni Impact</p>
             <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               {[
-                { icon: <PeopleAltOutlinedIcon style={{ fontSize: 20, color: "#1D546D" }} />, value: stats.studentsMentored, label: "Mentored" },
-                { icon: <ArticleOutlinedIcon style={{ fontSize: 20, color: "#1D546D" }} />, value: stats.postsCount, label: "Posts" },
+                { icon: <IcoPeople />, value: stats.studentsMentored, label: "Mentored" },
+                { icon: <IcoArticle />, value: stats.postsCount, label: "Posts" },
               ].map((s) => (
                 <div key={s.label} style={{ background: colors.bg, borderRadius: 12, padding: "12px 10px", textAlign: "center" }}>
                   {s.icon}
@@ -403,7 +394,7 @@ const Dashboard = () => {
             ) : events.map((e) => (
               <div key={e.id} style={{ display: "flex", gap: 12, alignItems: "flex-start", padding: "10px 0", borderBottom: `1px solid ${colors.border}` }}>
                 <div style={{ width: 40, height: 40, borderRadius: 10, background: "#e8f0f2", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                  <EventNoteOutlinedIcon style={{ fontSize: 20, color: "#1D546D" }} />
+                  <IcoEvent />
                 </div>
                 <div style={{ flex: 1 }}>
                   <p style={{ margin: 0, fontSize: 13, fontWeight: 600, color: colors.textPrimary }}>{e.title}</p>

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
+import html2canvas from "html2canvas";
 import {
   Avatar, Button, TextField, Dialog, DialogTitle,
   DialogContent, DialogActions, MenuItem,
@@ -17,6 +18,43 @@ import logo from "../assets/gradlink-dark.png";
 import AlumniHeader from "./AlumniHeader";
 import "./Profile.css";
 
+const BADGE_CATEGORIES = [
+  {
+    key: "mentorship", icon: "🎓", color: "#1D546D", bg: "#E8F4F8",
+    countKey: "mentorCount",
+    tiers: [
+      { name: "Mentor Starter",  min: 1,  max: 4 },
+      { name: "Mentor Pro",      min: 5,  max: 14 },
+      { name: "Mentor Legend",   min: 15, max: Infinity },
+    ],
+  },
+  {
+    key: "workshop", icon: "🎤", color: "#8B5CF6", bg: "#F5F3FF",
+    countKey: "workshopCount",
+    tiers: [
+      { name: "Workshop Contributor", min: 1, max: 2 },
+      { name: "Workshop Leader",      min: 3, max: 6 },
+      { name: "Workshop Master",      min: 7, max: Infinity },
+    ],
+  },
+  {
+    key: "internship", icon: "💼", color: "#10B981", bg: "#ECFDF5",
+    countKey: "internshipCount",
+    tiers: [
+      { name: "Opportunity Sharer", min: 1, max: 2 },
+      { name: "Career Supporter",   min: 3, max: 6 },
+      { name: "Placement Hero",     min: 7, max: Infinity },
+    ],
+  },
+];
+
+const getEarnedBadges = (counts) =>
+  BADGE_CATEGORIES.flatMap(cat =>
+    cat.tiers
+      .filter(t => (counts[cat.countKey] || 0) >= t.min)
+      .map(t => ({ ...t, icon: cat.icon, color: cat.color, bg: cat.bg }))
+  );
+
 const DEPARTMENTS = ["CSE", "EEE", "ECE", "CIVIL", "MECH", "IT", "AIDS"];
 
 const Profile = () => {
@@ -27,6 +65,25 @@ const Profile = () => {
   const [errors, setErrors] = useState({});
 
   const loggedInUser = JSON.parse(localStorage.getItem("user") || "{}");
+  const idCardRef = useRef(null);
+  const [badgeCounts, setBadgeCounts] = useState({ mentorCount: 0, workshopCount: 0, internshipCount: 0 });
+
+  useEffect(() => {
+    const id = loggedInUser.id;
+    if (!id) return;
+    Promise.all([
+      fetch(`http://localhost:8080/api/mentorship/alumni/${id}/status/Accepted`).then(r => r.ok ? r.json() : []),
+      fetch(`http://localhost:8080/api/mentorship/alumni/${id}/status/Completed`).then(r => r.ok ? r.json() : []),
+      fetch(`http://localhost:8080/api/workshops/alumni/${id}`).then(r => r.ok ? r.json() : []),
+      fetch(`http://localhost:8080/api/jobs/alumni/${id}`).then(r => r.ok ? r.json() : []),
+    ]).then(([accepted, completed, workshops, jobs]) => {
+      setBadgeCounts({
+        mentorCount:     (Array.isArray(accepted) ? accepted.length : 0) + (Array.isArray(completed) ? completed.length : 0),
+        workshopCount:   Array.isArray(workshops) ? workshops.filter(w => w.alumniStatus === "Accepted").length : 0,
+        internshipCount: Array.isArray(jobs) ? jobs.filter(j => j.type === "Internship").length : 0,
+      });
+    }).catch(() => {});
+  }, []);
 
   const [profile, setProfile] = useState({
     name: "", jobTitle: "", email: "", phone: "",
@@ -91,8 +148,8 @@ const Profile = () => {
 
     if (!profile.department) e.department = "Please select a department.";
 
-    if (profile.linkedin && !/^https?:\/\/(www\.)?linkedin\.com\/in\/[\w-]+\/?$/.test(profile.linkedin))
-      e.linkedin = "Enter a valid LinkedIn URL (e.g. https://linkedin.com/in/yourname).";
+    if (profile.linkedin && !/^https?:\/\//.test(profile.linkedin))
+      e.linkedin = "Enter a valid URL starting with http:// or https://";
 
     if (profile.about && profile.about.trim().length > 0 && profile.about.trim().length < 10)
       e.about = "About must be at least 10 characters.";
@@ -222,25 +279,25 @@ const Profile = () => {
 
           {/* Alumni ID Card */}
           <div className="alumni-id-card">
+            <div ref={idCardRef} style={{ background: "linear-gradient(135deg, #041822, #1D546D)", borderRadius: 12, padding: 22, color: "#fff" }}>
             <h4>🎓 Alumni ID Card</h4>
             <p><strong>Name:</strong> {profile.name || "N/A"}</p>
             <p><strong>Batch:</strong> {profile.batch || "N/A"}</p>
             <p><strong>Department:</strong> {profile.department || "N/A"}</p>
-            <p><strong>ID:</strong> ALM-{profile.batch || "0000"}-{loggedInUser.id || "000"}</p>
+            <p><strong>Email:</strong> {profile.email || "N/A"}</p>
+            </div>
             <Button
               variant="contained"
               startIcon={<DownloadIcon />}
               fullWidth
               className="download-btn"
-              onClick={() => {
-                const content = `ALUMNI ID CARD\n\nName: ${profile.name || "N/A"}\nBatch: ${profile.batch || "N/A"}\nDepartment: ${profile.department || "N/A"}\nID: ALM-${profile.batch || "0000"}-${loggedInUser.id || "000"}\nEmail: ${profile.email || "N/A"}`;
-                const blob = new Blob([content], { type: "text/plain" });
-                const url = URL.createObjectURL(blob);
+              onClick={async () => {
+                if (!idCardRef.current) return;
+                const canvas = await html2canvas(idCardRef.current, { scale: 2, useCORS: true, backgroundColor: "#041822" });
                 const a = document.createElement("a");
-                a.href = url;
-                a.download = `AlumniID-${loggedInUser.id || "000"}.txt`;
+                a.href = canvas.toDataURL("image/png");
+                a.download = `AlumniIDCard-${profile.name || "alumni"}.png`;
                 a.click();
-                URL.revokeObjectURL(url);
               }}
             >
               Download ID
@@ -280,6 +337,7 @@ const Profile = () => {
                 { label: "Batch", value: profile.batch },
                 { label: "Email", value: profile.email },
                 { label: "Phone", value: profile.phone },
+                { label: "LinkedIn", value: profile.linkedin },
               ].map((item) => (
                 <div key={item.label}>
                   <p style={{ fontSize: "11px", fontWeight: 700, color: "#9CA3AF", textTransform: "uppercase", letterSpacing: "0.5px", marginBottom: "4px" }}>{item.label}</p>
@@ -287,6 +345,28 @@ const Profile = () => {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Badges Card */}
+          <div className="p-card">
+            <p className="p-card-title">🏅 My Badges</p>
+            {(() => {
+              const earned = getEarnedBadges(badgeCounts);
+              return earned.length === 0 ? (
+                <p style={{ fontSize: 13, color: "#9CA3AF" }}>No badges earned yet. Start mentoring, conducting workshops or posting internships!</p>
+              ) : (
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
+                  {earned.map((badge, i) => (
+                    <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, background: badge.bg, border: `1px solid ${badge.color}30`, borderRadius: 12, padding: "8px 14px" }}>
+                      <span style={{ fontSize: 20 }}>{badge.icon}</span>
+                      <div>
+                        <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: badge.color }}>{badge.name}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              );
+            })()}
           </div>
         </div>
       </div>

@@ -10,7 +10,7 @@ const AdminNotifications = () => {
   return (
     <div style={{ minHeight: "100vh", background: "#F0F4F8", fontFamily: "Segoe UI, sans-serif" }}>
       <AdminHeader />
-      <NotificationPage userId={user.id} role="Admin" onBack={() => navigate("/admin-dashboard")} />
+      <NotificationPage userId={user.id} role="Admin" />
     </div>
   );
 };

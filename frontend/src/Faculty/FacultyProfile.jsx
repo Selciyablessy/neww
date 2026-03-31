@@ -183,7 +183,13 @@ const FacultyProfile = () => {
     <div style={styles.page}>
       <FacultyHeader />
 
-      {/* ================= MAIN CONTENT ================= */}
+      <div style={{ background: colors.card, borderBottom: `1px solid ${colors.border}`, padding: "14px 32px", display: "flex", alignItems: "center", gap: 10 }}>
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1D546D" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span style={{ fontSize: 15, fontWeight: 700, color: colors.textPrimary }}>Faculty Profile</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: "#64748B" }}>View and update your personal and professional information</span>
+      </div>
+
       <div style={{ ...styles.container, paddingTop: "28px" }}>
 
         {/* ================= COVER + PROFILE (PREMIUM LINKEDIN STYLE) ================= */}

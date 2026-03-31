@@ -45,7 +45,6 @@ import FacultyProfile from "./Faculty/FacultyProfile";
 import Inbox from "./Faculty/Inbox";
 import Notifications from "./Faculty/Notifications";
 import StudentView from "./Faculty/StudentView";
-import Reports from "./Faculty/Reports";
 
 // ================= ADMIN =================
 import AdminDashboard from "./Admin/AdminDashboard";
@@ -161,7 +160,6 @@ function App() {
         <Route path="/inbox" element={<Inbox />} />
         <Route path="/faculty-inbox" element={<Inbox />} />
         <Route path="/notifications" element={<Notifications />} />
-        <Route path="/reports" element={<Reports />} />
 
         {/* ================= ADMIN ROUTES ================= */}
         <Route path="/admin-dashboard" element={<AdminDashboard />} />

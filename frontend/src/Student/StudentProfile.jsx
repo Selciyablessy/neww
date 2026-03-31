@@ -181,6 +181,12 @@ const StudentProfile = () => {
         </div>
       )}
 
+      <div style={{ background: colors.card, borderBottom: `1px solid ${colors.border}`, padding: "14px 40px", display: "flex", alignItems: "center", gap: 10 }}>
+        <span style={{ fontSize: 15, fontWeight: 700, color: colors.primary }}>My Profile</span>
+        <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
+        <span style={{ fontSize: 12, color: colors.textLight }}>View and update your personal and professional information</span>
+      </div>
+
       <main style={{ flex: 1, padding: "36px 40px" }}>
 
         {/* Profile Header Card */}
