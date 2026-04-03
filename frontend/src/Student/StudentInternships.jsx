@@ -25,6 +25,156 @@ const colors = {
   background: "#F3F4F4", card: "#FFFFFF", border: "#E5E7EB", textLight: "#6B7280",
 };
 
+function to12hr(time) {
+  if (!time) return null;
+  const [h, m] = time.split(":").map(Number);
+  const ampm = h >= 12 ? "PM" : "AM";
+  const hour = h % 12 || 12;
+  return `${hour}:${String(m).padStart(2, "0")} ${ampm}`;
+}
+
+function InterviewsTab({ studentId }) {
+  const [interviews, setInterviews] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [sort, setSort] = useState("newest"); // newest | oldest | upcoming
+
+  useEffect(() => {
+    // Try new dedicated endpoint first, fallback to existing one
+    fetch(`${BASE}/api/jobs/applications/student/${studentId}/interviews`)
+      .then(r => {
+        if (r.ok) return r.json();
+        // Fallback: use existing endpoint and filter client-side
+        return fetch(`${BASE}/api/jobs/applications/student/${studentId}`)
+          .then(r2 => r2.ok ? r2.json() : [])
+          .then(apps => {
+            const scheduled = apps.filter(a => a.status === "InterviewScheduled");
+            return fetch(`${BASE}/api/jobs`)
+              .then(r3 => r3.ok ? r3.json() : [])
+              .then(jobs => scheduled.map(app => {
+                const job = jobs.find(j => String(j.id) === String(app.jobId)) || {};
+                return {
+                  applicationId: app.id,
+                  jobId: app.jobId,
+                  appliedAt: app.appliedAt,
+                  interviewDate: app.interviewDate,
+                  interviewTime: app.interviewTime,
+                  interviewMode: app.interviewMode,
+                  interviewMeetLink: app.interviewMeetLink,
+                  interviewVenue: app.interviewVenue,
+                  interviewNotes: app.interviewNotes,
+                  jobTitle: job.title,
+                  company: job.company,
+                  jobType: job.type,
+                  location: job.location,
+                  duration: job.duration,
+                  stipend: job.stipend,
+                  skills: job.skills,
+                  alumniName: job.alumniName,
+                };
+              }));
+          });
+      })
+      .then(setInterviews)
+      .catch(() => {})
+      .finally(() => setLoading(false));
+  }, [studentId]);
+
+  if (loading) return <div style={{ textAlign: "center", padding: 60, color: colors.textLight }}>Loading...</div>;
+  if (interviews.length === 0) return <div style={{ textAlign: "center", padding: 60, color: colors.textLight }}>No interviews scheduled yet.</div>;
+
+  const sorted = [...interviews].sort((a, b) => {
+    if (sort === "newest") return new Date(b.appliedAt) - new Date(a.appliedAt);
+    if (sort === "oldest") return new Date(a.appliedAt) - new Date(b.appliedAt);
+    if (sort === "upcoming") {
+      const da = a.interviewDate ? new Date(a.interviewDate) : new Date("9999");
+      const db = b.interviewDate ? new Date(b.interviewDate) : new Date("9999");
+      return da - db;
+    }
+    return 0;
+  });
+
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+      {/* Sort bar */}
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <span style={{ fontSize: 13, color: colors.textLight, fontWeight: 600 }}>Sort by:</span>
+        {[{ key: "newest", label: "Newest First" }, { key: "oldest", label: "Oldest First" }, { key: "upcoming", label: "Upcoming Date" }].map(s => (
+          <button key={s.key} onClick={() => setSort(s.key)}
+            style={{ padding: "6px 14px", borderRadius: 20, border: `1px solid ${sort === s.key ? colors.secondary : colors.border}`, background: sort === s.key ? colors.secondary : "#fff", color: sort === s.key ? "#fff" : colors.textLight, fontSize: 12, fontWeight: 600, cursor: "pointer" }}>
+            {s.label}
+          </button>
+        ))}
+      </div>
+      {sorted.map(iv => (
+        <div key={iv.applicationId} style={{ background: "#fff", borderRadius: 14, border: "1px solid #FCD34D", boxShadow: "0 2px 8px rgba(0,0,0,0.04)", overflow: "hidden" }}>
+          {/* Header */}
+          <div style={{ background: "linear-gradient(135deg, #041822, #1D546D)", padding: "16px 24px", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <div>
+              <h3 style={{ margin: 0, fontSize: 16, color: "#fff" }}>{iv.jobTitle || `Job #${iv.jobId}`}</h3>
+              <p style={{ margin: "3px 0 0", fontSize: 13, color: "rgba(255,255,255,0.7)" }}>
+                {iv.company} {iv.jobType && <span style={{ marginLeft: 8, padding: "2px 8px", borderRadius: 10, background: "rgba(255,255,255,0.15)", fontSize: 11 }}>{iv.jobType}</span>}
+              </p>
+            </div>
+            <span style={{ padding: "4px 12px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: "#FEF3C7", color: "#92400E" }}>📅 Interview Scheduled</span>
+          </div>
+
+          {/* Info grid */}
+          <div style={{ padding: "20px 24px" }}>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 12, marginBottom: 16 }}>
+            {[
+                { label: "Interview Date", value: iv.interviewDate, required: true },
+                { label: "Interview Time", value: to12hr(iv.interviewTime), required: true },
+                { label: "Mode",           value: iv.interviewMode },
+                { label: "Location",       value: iv.location },
+                { label: "Duration",       value: iv.duration },
+                { label: "Stipend",        value: iv.stipend },
+                { label: "Posted by",      value: iv.alumniName },
+                { label: "Applied",        value: iv.appliedAt ? new Date(iv.appliedAt).toLocaleDateString() : null },
+              ].filter(f => f.value || f.required).map(({ label, value, required }) => (
+                <div key={label} style={{ background: value ? "#FFFBEB" : "#FEF2F2", borderRadius: 10, padding: "10px 14px", border: `1px solid ${value ? "#FDE68A" : "#FECACA"}` }}>
+                  <p style={{ margin: 0, fontSize: 10, fontWeight: 700, color: value ? "#92400E" : "#991B1B", textTransform: "uppercase", letterSpacing: 0.5 }}>{label}</p>
+                  <p style={{ margin: "4px 0 0", fontSize: 13, fontWeight: 700, color: value ? "#041822" : "#DC2626" }}>{value || "Not set yet"}</p>
+                </div>
+              ))}
+            </div>
+
+            {iv.skills && (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: 14 }}>
+                {iv.skills.split(",").map(s => (
+                  <span key={s} style={{ padding: "3px 9px", background: "#F3F4F6", borderRadius: 6, fontSize: 11, color: "#041822" }}>{s.trim()}</span>
+                ))}
+              </div>
+            )}
+
+            {iv.interviewMeetLink && (() => {
+              const today = new Date();
+              today.setHours(0, 0, 0, 0);
+              const interviewDay = iv.interviewDate ? new Date(iv.interviewDate) : null;
+              if (interviewDay) interviewDay.setHours(0, 0, 0, 0);
+              const isActive = interviewDay && today >= interviewDay;
+              return isActive ? (
+                <a href={iv.interviewMeetLink} target="_blank" rel="noreferrer"
+                  style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 18px", background: "#1D546D", color: "#fff", borderRadius: 8, textDecoration: "none", fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
+                  🔗 Join Interview
+                </a>
+              ) : (
+                <span style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 18px", background: "#94A3B8", color: "#fff", borderRadius: 8, fontSize: 13, fontWeight: 700, marginBottom: 10, cursor: "not-allowed" }}>
+                  🔗 Join Interview {iv.interviewDate ? `(available on ${iv.interviewDate})` : ""}
+                </span>
+              );
+            })()}
+            {iv.interviewVenue && <p style={{ margin: "0 0 8px", fontSize: 13, color: "#92400E" }}>📍 Venue: <strong>{iv.interviewVenue}</strong></p>}
+            {iv.interviewNotes && (
+              <p style={{ margin: 0, fontSize: 13, color: "#78350F", background: "#FFFBEB", padding: "10px 14px", borderRadius: 8, border: "1px solid #FDE68A" }}>📝 {iv.interviewNotes}</p>
+            )}
+
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function StudentInternships() {
   const student = JSON.parse(localStorage.getItem("user") || "{}");
   const fileRef = useRef();
@@ -33,13 +183,20 @@ export default function StudentInternships() {
   const [liveJobs, setLiveJobs] = useState([]);
   const [skillTrends, setSkillTrends] = useState([]);
   const [myApplications, setMyApplications] = useState([]);
-  const [tab, setTab] = useState("browse"); // browse | live | myapps
+  const [tab, setTab] = useState("browse"); // browse | live | myapps | interviews
   const [applyingTo, setApplyingTo] = useState(null);
   const [resumeFile, setResumeFile] = useState(null);
   const [submitting, setSubmitting] = useState(false);
   const [filter, setFilter] = useState("All");
   const [liveSearch, setLiveSearch] = useState("");
   const [liveLoading, setLiveLoading] = useState(false);
+
+  const loadMyApplications = () => {
+    fetch(`${BASE}/api/jobs/applications/student/${student.id}`)
+      .then(r => r.ok ? r.json() : [])
+      .then(setMyApplications)
+      .catch(() => {});
+  };
 
   useEffect(() => {
     fetch(`${BASE}/api/jobs`)
@@ -109,7 +266,8 @@ export default function StudentInternships() {
     reader.readAsDataURL(resumeFile);
   };
 
-  const filtered = filter === "All" ? jobs : jobs.filter(j => j.type === filter);
+  const filtered = [...(filter === "All" ? jobs : jobs.filter(j => j.type === filter))]
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   const filteredLive = liveJobs.filter(j =>
     !liveSearch ||
     j.title?.toLowerCase().includes(liveSearch.toLowerCase()) ||
@@ -163,21 +321,6 @@ export default function StudentInternships() {
 
       <main style={{ padding: "32px 40px" }}>
 
-        {/* STATS */}
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 16, marginBottom: 28 }}>
-          {[
-            { label: "Total Listings", value: jobs.length, color: "#3B82F6" },
-            { label: "Applied", value: myApplications.length, color: "#F59E0B" },
-            { label: "Shortlisted", value: myApplications.filter(a => a.status === "Shortlisted").length, color: "#10B981" },
-            { label: "Selected", value: myApplications.filter(a => a.status === "Selected").length, color: "#059669" },
-          ].map(s => (
-            <div key={s.label} style={{ background: "#fff", padding: "18px 20px", borderRadius: 12, border: `1px solid ${colors.border}`, boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
-              <h3 style={{ color: s.color, fontSize: 28, margin: 0 }}>{s.value}</h3>
-              <span style={{ color: colors.textLight, fontSize: 13 }}>{s.label}</span>
-            </div>
-          ))}
-        </div>
-
         {/* SKILL TRENDS */}
         {skillTrends.length > 0 && (
           <div style={{ background: "#fff", borderRadius: 14, border: `1px solid ${colors.border}`, padding: "20px 24px", marginBottom: 24, boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
@@ -203,11 +346,12 @@ export default function StudentInternships() {
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
           <div style={{ display: "flex", gap: 4, background: "#fff", borderRadius: 10, padding: 4, border: `1px solid ${colors.border}` }}>
             {[
-              { key: "browse", label: "Alumni Listings" },
+              { key: "browse", label: `Alumni Listings (${jobs.length})` },
               { key: "live", label: `Live Jobs (${liveJobs.length})` },
               { key: "myapps", label: `My Applications (${myApplications.length})` },
+              { key: "interviews", label: `Scheduled Interviews (${myApplications.filter(a => a.status === "InterviewScheduled").length})` },
             ].map(t => (
-              <button key={t.key} onClick={() => setTab(t.key)}
+              <button key={t.key} onClick={() => { setTab(t.key); if (t.key === "myapps" || t.key === "interviews") loadMyApplications(); }}
                 style={{ padding: "8px 18px", borderRadius: 8, border: "none", background: tab === t.key ? colors.secondary : "transparent", color: tab === t.key ? "#fff" : colors.textLight, fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
                 {t.label}
               </button>
@@ -326,12 +470,17 @@ export default function StudentInternships() {
                   )}
                   <a href={job.url} target="_blank" rel="noreferrer"
                     style={{ display: "block", width: "100%", padding: 10, borderRadius: 8, border: "none", background: colors.secondary, color: "#fff", fontWeight: 600, fontSize: 14, cursor: "pointer", textAlign: "center", textDecoration: "none", boxSizing: "border-box" }}>
-                    View & Apply →
+                    View & Apply
                   </a>
                 </div>
               ))}
             </div>
           </div>
+        )}
+
+        {/* SCHEDULED INTERVIEWS TAB */}
+        {tab === "interviews" && (
+          <InterviewsTab studentId={student.id} />
         )}
 
         {/* MY APPLICATIONS TAB */}
@@ -342,26 +491,30 @@ export default function StudentInternships() {
                 You haven't applied to any opportunities yet.
               </div>
             )}
-            {myApplications.map(app => {
+            {[...myApplications].sort((a, b) => new Date(b.appliedAt || 0) - new Date(a.appliedAt || 0)).map(app => {
               const job = jobs.find(j => j.id === app.jobId);
               return (
-                <div key={app.id} style={{ background: "#fff", padding: "20px 24px", borderRadius: 14, border: `1px solid ${colors.border}`, boxShadow: "0 2px 8px rgba(0,0,0,0.04)", display: "flex", alignItems: "center", gap: 20 }}>
-                  <div style={{ flex: 1 }}>
-                    <h3 style={{ margin: 0, fontSize: 16, color: colors.primary }}>{job?.title || `Job #${app.jobId}`}</h3>
-                    <p style={{ margin: "3px 0 0", fontSize: 14, color: colors.secondary, fontWeight: 600 }}>{job?.company}</p>
-                    <p style={{ margin: "4px 0 0", fontSize: 12, color: colors.textLight }}>
-                      Applied: {new Date(app.appliedAt).toLocaleDateString()}
-                      {job?.deadline ? ` • Deadline: ${job.deadline}` : ""}
-                    </p>
+                <div key={app.id} style={{ background: "#fff", padding: "20px 24px", borderRadius: 14, border: `1px solid ${colors.border}`, boxShadow: "0 2px 8px rgba(0,0,0,0.04)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
+                    <div style={{ flex: 1 }}>
+                      <h3 style={{ margin: 0, fontSize: 16, color: colors.primary }}>{job?.title || `Job #${app.jobId}`}</h3>
+                      <p style={{ margin: "3px 0 0", fontSize: 14, color: colors.secondary, fontWeight: 600 }}>{job?.company}</p>
+                      <p style={{ margin: "4px 0 0", fontSize: 12, color: colors.textLight }}>
+                        Applied: {new Date(app.appliedAt).toLocaleDateString()}
+                        {job?.deadline ? ` • Deadline: ${job.deadline}` : ""}
+                      </p>
+                    </div>
+                    {job && (
+                      <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: job.type === "Job" ? "#DBEAFE" : "#FEF3C7", color: job.type === "Job" ? "#1E40AF" : "#92400E" }}>
+                        {job.type}
+                      </span>
+                    )}
+                    <div style={{ padding: "8px 18px", borderRadius: 20, background: STATUS_COLORS[app.status]?.bg || "#F3F4F6", color: STATUS_COLORS[app.status]?.text || "#374151", fontWeight: 700, fontSize: 13 }}>
+                      {STATUS_LABELS[app.status] || app.status}
+                    </div>
                   </div>
-                  {job && (
-                    <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: job.type === "Job" ? "#DBEAFE" : "#FEF3C7", color: job.type === "Job" ? "#1E40AF" : "#92400E" }}>
-                      {job.type}
-                    </span>
-                  )}
-                  <div style={{ padding: "8px 18px", borderRadius: 20, background: STATUS_COLORS[app.status]?.bg || "#F3F4F6", color: STATUS_COLORS[app.status]?.text || "#374151", fontWeight: 700, fontSize: 13 }}>
-                    {STATUS_LABELS[app.status] || app.status}
-                  </div>
+
+
                 </div>
               );
             })}

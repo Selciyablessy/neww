@@ -47,7 +47,11 @@ export default function AlumniInternships() {
   const [selectedJob, setSelectedJob] = useState(null);
   const [applications, setApplications] = useState([]);
   const [tab, setTab] = useState("listings");
+  const [deleteTarget, setDeleteTarget] = useState(null);
   const [updatingId, setUpdatingId] = useState(null);
+  const [interviewModal, setInterviewModal] = useState(null);
+  const [interviewForm, setInterviewForm] = useState({ date: "", time: "", mode: "Online", meetLink: "", venue: "", notes: "" });
+  const [schedulingInterview, setSchedulingInterview] = useState(false);
 
   useEffect(() => {
     fetchJobs();
@@ -89,12 +93,13 @@ export default function AlumniInternships() {
     }
   };
 
-  const handleDelete = async (id) => {
-    const res = await fetch(`${BASE}/api/jobs/${id}`, { method: "DELETE" }).catch(() => null);
+  const handleDelete = async () => {
+    const res = await fetch(`${BASE}/api/jobs/${deleteTarget.id}`, { method: "DELETE" }).catch(() => null);
     if (res && res.ok) {
-      setJobs(prev => prev.filter(j => j.id !== id));
-      if (selectedJob?.id === id) { setSelectedJob(null); setApplications([]); }
+      setJobs(prev => prev.filter(j => j.id !== deleteTarget.id));
+      if (selectedJob?.id === deleteTarget.id) { setSelectedJob(null); setApplications([]); }
     }
+    setDeleteTarget(null);
   };
 
   const handleStatusChange = async (appId, status) => {
@@ -114,6 +119,33 @@ export default function AlumniInternships() {
       alert("Network error updating status.");
     } finally {
       setUpdatingId(null);
+    }
+  };
+
+  const handleScheduleInterview = async () => {
+    if (!interviewForm.date || !interviewForm.time) return;
+    setSchedulingInterview(true);
+    try {
+      const res = await fetch(`${BASE}/api/jobs/applications/${interviewModal.id}/interview`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          interviewDate: interviewForm.date,
+          interviewTime: interviewForm.time,
+          interviewMode: interviewForm.mode,
+          meetLink: interviewForm.meetLink,
+          venue: interviewForm.venue,
+          notes: interviewForm.notes,
+        }),
+      });
+      if (res.ok) {
+        const updated = await res.json();
+        setApplications(prev => prev.map(a => a.id === interviewModal.id ? updated : a));
+      }
+      setInterviewModal(null);
+      setInterviewForm({ date: "", time: "", mode: "Online", meetLink: "", venue: "", notes: "" });
+    } finally {
+      setSchedulingInterview(false);
     }
   };
 
@@ -200,7 +232,7 @@ export default function AlumniInternships() {
                     <span style={{ padding: "3px 10px", borderRadius: 20, fontSize: 11, fontWeight: 700, background: job.type === "Job" ? "#DBEAFE" : "#FEF3C7", color: job.type === "Job" ? "#1E40AF" : "#92400E" }}>
                       {job.type}
                     </span>
-                    <FiTrash2 size={15} color="#EF4444" style={{ cursor: "pointer" }} onClick={() => handleDelete(job.id)} />
+                    <FiTrash2 size={15} color="#EF4444" style={{ cursor: "pointer" }} onClick={() => setDeleteTarget(job)} />
                   </div>
                 </div>
                 <div style={{ fontSize: 13, color: colors.textSecondary, lineHeight: 1.8 }}>
@@ -284,7 +316,7 @@ export default function AlumniInternships() {
                               <button
                                 key={action}
                                 disabled={updatingId === app.id}
-                                onClick={() => handleStatusChange(app.id, action)}
+                                onClick={() => action === "InterviewScheduled" ? setInterviewModal(app) : handleStatusChange(app.id, action)}
                                 style={{
                                   padding: "6px 16px", borderRadius: 8, border: `1px solid ${ac.color}`,
                                   background: updatingId === app.id ? "#F3F4F6" : ac.bg,
@@ -321,7 +353,6 @@ export default function AlumniInternships() {
                 { key: "location", label: "Location" },
                 { key: "duration", label: "Duration" },
                 { key: "stipend", label: "Stipend / Salary" },
-                { key: "deadline", label: "Application Deadline *" },
                 { key: "skills", label: "Required Skills (comma-separated)", full: true },
               ].map(f => (
                 <div key={f.key} style={{ gridColumn: f.full ? "1/-1" : "auto" }}>
@@ -330,6 +361,10 @@ export default function AlumniInternships() {
                     style={inputStyle} placeholder={f.label.replace(" *", "")} />
                 </div>
               ))}
+              <div>
+                <label style={{ fontSize: 12, color: colors.textSecondary, display: "block", marginBottom: 4 }}>Application Deadline *</label>
+                <input type="date" value={form.deadline} onChange={e => setForm(p => ({ ...p, deadline: e.target.value }))} style={inputStyle} />
+              </div>
               <div>
                 <label style={{ fontSize: 12, color: colors.textSecondary, display: "block", marginBottom: 4 }}>Type</label>
                 <select value={form.type} onChange={e => setForm(p => ({ ...p, type: e.target.value }))} style={inputStyle}>
@@ -352,6 +387,123 @@ export default function AlumniInternships() {
                 style={{ flex: 1, padding: 10, borderRadius: 8, border: "none", background: "#1D546D", color: "#fff", fontWeight: 600, cursor: "pointer", opacity: saving ? 0.7 : 1 }}>
                 {saving ? "Posting..." : "Post Opportunity"}
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* SCHEDULE INTERVIEW MODAL */}
+      {interviewModal && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(4,24,34,0.6)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}>
+          <div style={{ background: "#fff", borderRadius: 20, width: "100%", maxWidth: 500, overflow: "hidden", boxShadow: "0 24px 64px rgba(0,0,0,0.25)" }}>
+
+            {/* Header */}
+            <div style={{ background: "linear-gradient(135deg, #041822, #1D546D)", padding: "24px 28px" }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+                <div>
+                  <h2 style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#fff" }}>Schedule Interview</h2>
+                  <p style={{ margin: "6px 0 0", fontSize: 13, color: "rgba(255,255,255,0.65)" }}>{interviewModal.studentName} · {selectedJob?.title}</p>
+                </div>
+                <button onClick={() => setInterviewModal(null)} style={{ background: "rgba(255,255,255,0.1)", border: "none", borderRadius: "50%", width: 32, height: 32, cursor: "pointer", color: "#fff", fontSize: 16, display: "flex", alignItems: "center", justifyContent: "center" }}>✕</button>
+              </div>
+            </div>
+
+            {/* Candidate info */}
+            <div style={{ padding: "16px 28px", background: "#F8FAFC", borderBottom: "1px solid #E5E7EB", display: "flex", alignItems: "center", gap: 12 }}>
+              <div style={{ width: 42, height: 42, borderRadius: "50%", background: "linear-gradient(135deg, #1D546D, #5F9598)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, fontWeight: 800, color: "#fff", flexShrink: 0 }}>
+                {interviewModal.studentName?.charAt(0).toUpperCase()}
+              </div>
+              <div>
+                <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: "#041822" }}>{interviewModal.studentName}</p>
+                <p style={{ margin: "2px 0 0", fontSize: 12, color: "#64748B" }}>{interviewModal.studentDepartment} · Applied {new Date(interviewModal.appliedAt).toLocaleDateString()}</p>
+              </div>
+              <span style={{ marginLeft: "auto", fontSize: 11, fontWeight: 700, padding: "4px 12px", borderRadius: 20, background: "#FEF3C7", color: "#92400E" }}>Interview Round</span>
+            </div>
+
+            {/* Form */}
+            <div style={{ padding: "24px 28px", display: "flex", flexDirection: "column", gap: 16 }}>
+
+              {/* Date & Time */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14 }}>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#374151", display: "block", marginBottom: 6 }}>Interview Date <span style={{ color: "#EF4444" }}>*</span></label>
+                  <input type="date" value={interviewForm.date} onChange={e => setInterviewForm(p => ({ ...p, date: e.target.value }))}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 10, border: `1px solid ${interviewForm.date ? "#1D546D" : "#E2E8F0"}`, fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+                </div>
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#374151", display: "block", marginBottom: 6 }}>Interview Time <span style={{ color: "#EF4444" }}>*</span></label>
+                  <input type="time" value={interviewForm.time} onChange={e => setInterviewForm(p => ({ ...p, time: e.target.value }))}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 10, border: `1px solid ${interviewForm.time ? "#1D546D" : "#E2E8F0"}`, fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+                </div>
+              </div>
+
+              {/* Mode */}
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "#374151", display: "block", marginBottom: 6 }}>Interview Mode</label>
+                <div style={{ display: "flex", gap: 8 }}>
+                  {["Online", "In-Person"].map(m => (
+                    <button key={m} onClick={() => setInterviewForm(p => ({ ...p, mode: m }))}
+                      style={{ flex: 1, padding: "9px 0", borderRadius: 10, border: `1px solid ${interviewForm.mode === m ? "#1D546D" : "#E2E8F0"}`, background: interviewForm.mode === m ? "#1D546D" : "#fff", color: interviewForm.mode === m ? "#fff" : "#64748B", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                      {m}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Meet Link or Venue */}
+              {interviewForm.mode === "Online" ? (
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#374151", display: "block", marginBottom: 6 }}>Meeting Link</label>
+                  <input type="text" value={interviewForm.meetLink} onChange={e => setInterviewForm(p => ({ ...p, meetLink: e.target.value }))}
+                    placeholder="https://meet.google.com/..."
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 10, border: "1px solid #E2E8F0", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+                </div>
+              ) : interviewForm.mode === "In-Person" ? (
+                <div>
+                  <label style={{ fontSize: 12, fontWeight: 700, color: "#374151", display: "block", marginBottom: 6 }}>Venue / Address</label>
+                  <input type="text" value={interviewForm.venue} onChange={e => setInterviewForm(p => ({ ...p, venue: e.target.value }))}
+                    placeholder="e.g. Office address or room number"
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: 10, border: "1px solid #E2E8F0", fontSize: 14, outline: "none", boxSizing: "border-box" }} />
+                </div>
+              ) : null}
+
+              {/* Notes */}
+              <div>
+                <label style={{ fontSize: 12, fontWeight: 700, color: "#374151", display: "block", marginBottom: 6 }}>Notes for Candidate <span style={{ color: "#94A3B8", fontWeight: 400 }}>(optional)</span></label>
+                <textarea value={interviewForm.notes} onChange={e => setInterviewForm(p => ({ ...p, notes: e.target.value }))}
+                  placeholder="e.g. Please bring your resume, prepare for technical questions..."
+                  rows={3} style={{ width: "100%", padding: "9px 12px", borderRadius: 10, border: "1px solid #E2E8F0", fontSize: 14, outline: "none", boxSizing: "border-box", resize: "vertical", fontFamily: "inherit" }} />
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div style={{ padding: "16px 28px", borderTop: "1px solid #E5E7EB", display: "flex", gap: 10 }}>
+              <button onClick={() => setInterviewModal(null)}
+                style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: "1px solid #E2E8F0", background: "#fff", color: "#64748B", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>Cancel</button>
+              <button onClick={handleScheduleInterview} disabled={!interviewForm.date || !interviewForm.time || schedulingInterview}
+                style={{ flex: 2, padding: "10px 0", borderRadius: 10, border: "none", background: !interviewForm.date || !interviewForm.time ? "#94A3B8" : "#1D546D", color: "#fff", fontWeight: 700, fontSize: 13, cursor: !interviewForm.date || !interviewForm.time ? "not-allowed" : "pointer" }}>
+                {schedulingInterview ? "Scheduling..." : "Confirm Interview"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* DELETE CONFIRMATION MODAL */}
+      {deleteTarget && (
+        <div style={{ position: "fixed", inset: 0, background: "rgba(4,24,34,0.55)", backdropFilter: "blur(6px)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", padding: 20 }}
+          onClick={() => setDeleteTarget(null)}>
+          <div style={{ background: "#fff", borderRadius: 18, padding: "32px 28px", width: 360, textAlign: "center", boxShadow: "0 24px 64px rgba(0,0,0,0.22)" }}
+            onClick={e => e.stopPropagation()}>
+            <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#FEE2E2", display: "flex", alignItems: "center", justifyContent: "center", margin: "0 auto 16px" }}>
+              <FiTrash2 size={24} color="#EF4444" />
+            </div>
+            <h3 style={{ margin: "0 0 8px", fontSize: 18, fontWeight: 800, color: "#041822" }}>Delete Posting?</h3>
+            <p style={{ margin: "0 0 6px", fontSize: 14, fontWeight: 600, color: "#1D546D" }}>{deleteTarget.title}</p>
+            <p style={{ margin: "0 0 24px", fontSize: 13, color: "#64748B", lineHeight: 1.6 }}>This will permanently delete the posting and all its applications. This cannot be undone.</p>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button onClick={() => setDeleteTarget(null)}
+                style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: "1px solid #E2E8F0", background: "#fff", color: "#64748B", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>Cancel</button>
+              <button onClick={handleDelete}
+                style={{ flex: 1, padding: "10px 0", borderRadius: 10, border: "none", background: "#EF4444", color: "#fff", fontWeight: 700, fontSize: 13, cursor: "pointer" }}>Delete</button>
             </div>
           </div>
         </div>

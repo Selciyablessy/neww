@@ -135,7 +135,6 @@ const Login = () => {
         </div>
         <div style={{ display: "flex", gap: "30px", fontWeight: 500, color: "#E2E8F0", fontSize: "14px" }}>
           <span onClick={() => navigate("/about")} style={{ cursor: "pointer" }}>About</span>
-          <span onClick={() => navigate("/contact")} style={{ cursor: "pointer" }}>Contact</span>
         </div>
       </header>
 

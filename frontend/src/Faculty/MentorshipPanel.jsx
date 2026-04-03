@@ -14,10 +14,11 @@ const MentorshipPanel = () => {
   const [overdue, setOverdue] = useState([]);
   const [alumni, setAlumni] = useState([]);
   const [sessions, setSessions] = useState([]);
-  const [tab, setTab] = useState("pending"); // pending | forwarded | overdue
-  const [forwardModal, setForwardModal] = useState(null); // request object
+  const [tab, setTab] = useState("pending");
+  const [forwardModal, setForwardModal] = useState(null);
   const [selectedAlumni, setSelectedAlumni] = useState("");
   const [forwarding, setForwarding] = useState(false);
+  const [sort, setSort] = useState("newest");
 
   const load = () => {
     fetch(`http://localhost:8080/api/mentorship/faculty/${faculty.id}`)
@@ -45,8 +46,10 @@ const MentorshipPanel = () => {
 
   useEffect(() => { load(); }, []);
 
-  const pendingFaculty = requests.filter((r) => r.status === "PendingFaculty");
-  const forwarded = requests.filter((r) => r.status === "PendingAlumni" || r.status === "Accepted" || r.status === "RejectedByAlumni" || r.status === "Completed");
+  const pendingFaculty = [...requests.filter((r) => r.status === "PendingFaculty")]
+    .sort((a, b) => sort === "newest" ? new Date(b.createdAt||0) - new Date(a.createdAt||0) : new Date(a.createdAt||0) - new Date(b.createdAt||0));
+  const forwarded = [...requests.filter((r) => r.status === "PendingAlumni" || r.status === "Accepted" || r.status === "RejectedByAlumni" || r.status === "Completed")]
+    .sort((a, b) => sort === "newest" ? new Date(b.createdAt||0) - new Date(a.createdAt||0) : new Date(a.createdAt||0) - new Date(b.createdAt||0));
 
   const handleForward = async () => {
     if (!selectedAlumni || !forwardModal) return;
@@ -106,14 +109,24 @@ const MentorshipPanel = () => {
       <div style={{ maxWidth: "1250px", margin: "0 auto", padding: "28px 24px 40px" }}>
 
         {/* TABS */}
-        <div style={{ display: "flex", gap: "10px", marginBottom: "22px" }}>
-          <button style={tabBtn("pending")} onClick={() => setTab("pending")}>
-            Student Requests {pendingFaculty.length > 0 && <span style={{ marginLeft: "6px", background: "#EF4444", color: "#fff", borderRadius: "999px", padding: "1px 7px", fontSize: "11px" }}>{pendingFaculty.length}</span>}
-          </button>
-          <button style={tabBtn("forwarded")} onClick={() => setTab("forwarded")}>Forwarded / Active</button>
-          <button style={tabBtn("overdue")} onClick={() => setTab("overdue")}>
-            Overdue {overdue.length > 0 && <span style={{ marginLeft: "6px", background: "#F59E0B", color: "#fff", borderRadius: "999px", padding: "1px 7px", fontSize: "11px" }}>{overdue.length}</span>}
-          </button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "22px", flexWrap: "wrap", gap: 10 }}>
+          <div style={{ display: "flex", gap: "10px" }}>
+            <button style={tabBtn("pending")} onClick={() => setTab("pending")}>
+              Student Requests {pendingFaculty.length > 0 && <span style={{ marginLeft: "6px", background: "#EF4444", color: "#fff", borderRadius: "999px", padding: "1px 7px", fontSize: "11px" }}>{pendingFaculty.length}</span>}
+            </button>
+            <button style={tabBtn("forwarded")} onClick={() => setTab("forwarded")}>Forwarded / Active</button>
+            <button style={tabBtn("overdue")} onClick={() => setTab("overdue")}>
+              Overdue {overdue.length > 0 && <span style={{ marginLeft: "6px", background: "#F59E0B", color: "#fff", borderRadius: "999px", padding: "1px 7px", fontSize: "11px" }}>{overdue.length}</span>}
+            </button>
+          </div>
+          <div style={{ display: "flex", gap: 6 }}>
+            {[{ key: "newest", label: "Newest First" }, { key: "oldest", label: "Oldest First" }].map(s => (
+              <button key={s.key} onClick={() => setSort(s.key)}
+                style={{ padding: "7px 14px", borderRadius: 8, border: `1px solid ${sort === s.key ? "#1D546D" : "#E5E7EB"}`, background: sort === s.key ? "#1D546D" : "#fff", color: sort === s.key ? "#fff" : "#374151", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                {s.label}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* PENDING FACULTY TAB */}

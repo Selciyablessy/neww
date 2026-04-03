@@ -19,14 +19,14 @@ const timeAgo = (dt) => {
 };
 
 const navLinks = [
-  ["Mentorship",  "/alumni-mentorship"],
-  ["Posts",       "/alumni-post"],
-  ["Directory",   "/directory"],
-  ["Career",      "/alumni-career"],
   ["Internships", "/alumni-internships"],
+  ["Mentorship",  "/alumni-mentorship"],
   ["Workshops",   "/alumni-workshops"],
-  ["Sessions",    "/alumni/mentoring-session"],
+  ["Career",      "/alumni-career"],
   ["Badges",      "/alumni-badges"],
+  ["Directory",   "/directory"],
+  ["Sessions",    "/alumni/mentoring-session"],
+  ["Posts",       "/alumni-post"],
 ];
 
 const menuPages = [

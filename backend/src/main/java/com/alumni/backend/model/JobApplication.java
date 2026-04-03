@@ -29,7 +29,13 @@ public class JobApplication {
 
     // Step 6: Interview
     private String interviewDate;
-    private String interviewMode; // Online / Offline / Phone
+    private String interviewTime;
+    private String interviewMode; // Online / In-Person
+    private String interviewMeetLink;
+    private String interviewVenue;
+
+    @Column(columnDefinition = "TEXT")
+    private String interviewNotes;
 
     // Step 8: Post-placement guidance
     @Column(columnDefinition = "TEXT")

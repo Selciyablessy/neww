@@ -129,11 +129,16 @@ const Mentorship = () => {
   const [sessions, setSessions] = useState([]);
   const [chatCounts, setChatCounts] = useState({}); // requestId -> message count
   const [scheduleModal, setScheduleModal] = useState(null);
-  const [scheduleForm, setScheduleForm] = useState({ scheduledAt: "", agenda: "", meetLink: "" });
+  const [scheduleForm, setScheduleForm] = useState({ date: "", time: "", agenda: "", meetLink: "" });
   const [scheduling, setScheduling] = useState(false);
   const [rescheduleTarget, setRescheduleTarget] = useState(null);
   const [completedPage, setCompletedPage] = useState(1);
+  const [sort, setSort] = useState("newest");
   const COMPLETED_PER_PAGE = 5;
+
+  const sortFn = (a, b) => sort === "newest"
+    ? new Date(b.createdAt || 0) - new Date(a.createdAt || 0)
+    : new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -163,9 +168,9 @@ const Mentorship = () => {
       .catch(() => {});
   }, []);
 
-  const pending = requests.filter((r) => r.status === "PendingAlumni");
-  const accepted = requests.filter((r) => r.status === "Accepted");
-  const completed = requests.filter((r) => r.status === "Completed");
+  const pending = [...requests.filter((r) => r.status === "PendingAlumni")].sort(sortFn);
+  const accepted = [...requests.filter((r) => r.status === "Accepted")].sort(sortFn);
+  const completed = [...requests.filter((r) => r.status === "Completed")].sort(sortFn);
 
   const updateStatus = async (id, status) => {
     try {
@@ -306,11 +311,21 @@ const Mentorship = () => {
           <span style={{ fontSize: 12, color: "#94A3B8" }}>—</span>
           <span style={{ fontSize: 12, color: "#6B7280" }}>Manage student requests, schedule sessions and track mentorship progress</span>
         </div>
-        <button onClick={() => navigate("/alumni/mentoring-session")}
-          style={{ padding: "8px 18px", background: "#5F9598", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: 600, fontSize: "13px", display: "flex", alignItems: "center", gap: 7 }}>
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          Manage All Sessions
-        </button>
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div style={{ display: "flex", gap: 6 }}>
+            {[{ key: "newest", label: "Newest First" }, { key: "oldest", label: "Oldest First" }].map(s => (
+              <button key={s.key} onClick={() => setSort(s.key)}
+                style={{ padding: "7px 14px", borderRadius: 8, border: `1px solid ${sort === s.key ? "#1D546D" : "#E5E7EB"}`, background: sort === s.key ? "#1D546D" : "#fff", color: sort === s.key ? "#fff" : "#374151", fontWeight: 600, fontSize: 13, cursor: "pointer" }}>
+                {s.label}
+              </button>
+            ))}
+          </div>
+          <button onClick={() => navigate("/alumni/mentoring-session")}
+            style={{ padding: "8px 18px", background: "#5F9598", color: "#fff", border: "none", borderRadius: "8px", cursor: "pointer", fontWeight: 600, fontSize: "13px", display: "flex", alignItems: "center", gap: 7 }}>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Manage All Sessions
+          </button>
+        </div>
       </div>
 
       <div className="mentorship-container">
@@ -358,7 +373,7 @@ const Mentorship = () => {
                   {(chatCounts[req.id] || 0) > 0 ? (
                     <button className="primary-btn"
                       style={{ background: "#8B5CF6" }}
-                      onClick={() => { setScheduleModal(req); setScheduleForm({ scheduledAt: "", agenda: "", meetLink: "" }); }}>
+                      onClick={() => { setScheduleModal(req); setScheduleForm({ date: "", time: "", agenda: "", meetLink: "" }); }}>
                       📅 Schedule Meeting
                     </button>
                   ) : (
@@ -402,7 +417,8 @@ const Mentorship = () => {
                               onClick={() => {
                                 setRescheduleTarget({ session: s, req });
                                 setScheduleForm({
-                                  scheduledAt: s.scheduledAt ? s.scheduledAt.slice(0, 16) : "",
+                                  date: s.scheduledAt ? s.scheduledAt.slice(0, 10) : "",
+                                  time: s.scheduledAt ? s.scheduledAt.slice(11, 16) : "",
                                   agenda: s.agenda || "",
                                   meetLink: s.meetLink || "",
                                 });
@@ -486,11 +502,19 @@ const Mentorship = () => {
               Student: <strong>{scheduleModal.studentName}</strong> · Topic: <strong>{scheduleModal.topic}</strong>
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <div>
-                <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Date & Time <span style={{ color: "#ef4444" }}>*</span></label>
-                <input type="datetime-local" value={scheduleForm.scheduledAt}
-                  onChange={e => setScheduleForm(p => ({ ...p, scheduledAt: e.target.value }))}
-                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Date <span style={{ color: "#ef4444" }}>*</span></label>
+                  <input type="date" value={scheduleForm.date}
+                    onChange={e => setScheduleForm(p => ({ ...p, date: e.target.value }))}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+                </div>
+                <div>
+                  <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Time <span style={{ color: "#ef4444" }}>*</span></label>
+                  <input type="time" value={scheduleForm.time}
+                    onChange={e => setScheduleForm(p => ({ ...p, time: e.target.value }))}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+                </div>
               </div>
               <div>
                 <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Agenda</label>
@@ -506,12 +530,13 @@ const Mentorship = () => {
               </div>
             </div>
             <div style={{ display: "flex", gap: "10px", marginTop: "22px" }}>
-              <button disabled={!scheduleForm.scheduledAt || scheduling}
+              <button disabled={!scheduleForm.date || !scheduleForm.time || scheduling}
                 onClick={async () => {
-                  if (!scheduleForm.scheduledAt) return;
+                  if (!scheduleForm.date || !scheduleForm.time) return;
+                  const scheduledAt = `${scheduleForm.date}T${scheduleForm.time}`;
                   setScheduling(true);
                   try {
-                    await fetch("http://localhost:8080/api/mentorship-sessions", {
+                    const res = await fetch("http://localhost:8080/api/mentorship-sessions", {
                       method: "POST",
                       headers: { "Content-Type": "application/json" },
                       body: JSON.stringify({
@@ -521,16 +546,17 @@ const Mentorship = () => {
                         topic: scheduleModal.topic,
                         agenda: scheduleForm.agenda,
                         meetLink: scheduleForm.meetLink,
-                        scheduledAt: scheduleForm.scheduledAt,
+                        scheduledAt,
                         status: "Scheduled",
                       }),
                     });
-                    setSessions(prev => [...prev, { mentorshipRequestId: scheduleModal.id, ...scheduleForm, status: "Scheduled" }]);
+                    const saved = res.ok ? await res.json() : null;
+                    setSessions(prev => [...prev, saved || { mentorshipRequestId: scheduleModal.id, scheduledAt, agenda: scheduleForm.agenda, meetLink: scheduleForm.meetLink, status: "Scheduled" }]);
                     setScheduleModal(null);
                   } catch (e) { alert("Failed to schedule."); }
                   setScheduling(false);
                 }}
-                style={{ flex: 1, padding: "10px", background: !scheduleForm.scheduledAt || scheduling ? "#9CA3AF" : "#8B5CF6", color: "#fff", border: "none", borderRadius: "8px", cursor: !scheduleForm.scheduledAt || scheduling ? "not-allowed" : "pointer", fontWeight: 600 }}>
+                style={{ flex: 1, padding: "10px", background: !scheduleForm.date || !scheduleForm.time || scheduling ? "#9CA3AF" : "#8B5CF6", color: "#fff", border: "none", borderRadius: "8px", cursor: !scheduleForm.date || !scheduleForm.time || scheduling ? "not-allowed" : "pointer", fontWeight: 600 }}>
                 {scheduling ? "Scheduling..." : "Confirm"}
               </button>
               <button onClick={() => setScheduleModal(null)}
@@ -550,11 +576,19 @@ const Mentorship = () => {
               Student: <strong>{rescheduleTarget.req.studentName}</strong> · Topic: <strong>{rescheduleTarget.req.topic}</strong>
             </p>
             <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-              <div>
-                <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>New Date & Time <span style={{ color: "#ef4444" }}>*</span></label>
-                <input type="datetime-local" value={scheduleForm.scheduledAt}
-                  onChange={e => setScheduleForm(p => ({ ...p, scheduledAt: e.target.value }))}
-                  style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
+                <div>
+                  <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>New Date <span style={{ color: "#ef4444" }}>*</span></label>
+                  <input type="date" value={scheduleForm.date}
+                    onChange={e => setScheduleForm(p => ({ ...p, date: e.target.value }))}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+                </div>
+                <div>
+                  <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>New Time <span style={{ color: "#ef4444" }}>*</span></label>
+                  <input type="time" value={scheduleForm.time}
+                    onChange={e => setScheduleForm(p => ({ ...p, time: e.target.value }))}
+                    style={{ width: "100%", padding: "9px 12px", borderRadius: "8px", border: "1px solid #E5E7EB", marginTop: "6px", fontSize: "14px", boxSizing: "border-box" }} />
+                </div>
               </div>
               <div>
                 <label style={{ fontWeight: 600, fontSize: "13px", color: "#041822" }}>Agenda</label>
@@ -570,31 +604,27 @@ const Mentorship = () => {
               </div>
             </div>
             <div style={{ display: "flex", gap: "10px", marginTop: "22px" }}>
-              <button disabled={!scheduleForm.scheduledAt || scheduling}
+              <button disabled={!scheduleForm.date || !scheduleForm.time || scheduling}
                 onClick={async () => {
-                  if (!scheduleForm.scheduledAt) return;
+                  if (!scheduleForm.date || !scheduleForm.time) return;
+                  const scheduledAt = `${scheduleForm.date}T${scheduleForm.time}`;
                   setScheduling(true);
                   try {
                     await fetch(`http://localhost:8080/api/mentorship-sessions/${rescheduleTarget.session.id}`, {
                       method: "PUT",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({
-                        scheduledAt: scheduleForm.scheduledAt,
-                        agenda: scheduleForm.agenda,
-                        meetLink: scheduleForm.meetLink,
-                        status: "Scheduled",
-                      }),
+                      body: JSON.stringify({ scheduledAt, agenda: scheduleForm.agenda, meetLink: scheduleForm.meetLink, status: "Scheduled" }),
                     });
                     setSessions(prev => prev.map(s =>
                       s.id === rescheduleTarget.session.id
-                        ? { ...s, scheduledAt: scheduleForm.scheduledAt, agenda: scheduleForm.agenda, meetLink: scheduleForm.meetLink }
+                        ? { ...s, scheduledAt, agenda: scheduleForm.agenda, meetLink: scheduleForm.meetLink }
                         : s
                     ));
                     setRescheduleTarget(null);
                   } catch { alert("Failed to reschedule."); }
                   setScheduling(false);
                 }}
-                style={{ flex: 1, padding: "10px", background: !scheduleForm.scheduledAt || scheduling ? "#9CA3AF" : "#F59E0B", color: "#fff", border: "none", borderRadius: "8px", cursor: !scheduleForm.scheduledAt || scheduling ? "not-allowed" : "pointer", fontWeight: 600 }}>
+                style={{ flex: 1, padding: "10px", background: !scheduleForm.date || !scheduleForm.time || scheduling ? "#9CA3AF" : "#F59E0B", color: "#fff", border: "none", borderRadius: "8px", cursor: !scheduleForm.date || !scheduleForm.time || scheduling ? "not-allowed" : "pointer", fontWeight: 600 }}>
                 {scheduling ? "Saving..." : "Confirm Reschedule"}
               </button>
               <button onClick={() => setRescheduleTarget(null)}

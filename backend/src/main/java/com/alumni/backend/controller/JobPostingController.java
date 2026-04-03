@@ -1,5 +1,6 @@
 package com.alumni.backend.controller;
 
+import com.alumni.backend.dto.ScheduledInterviewDTO;
 import com.alumni.backend.model.JobApplication;
 import com.alumni.backend.model.JobPosting;
 import com.alumni.backend.repository.StudentRepository;
@@ -12,6 +13,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/jobs")
@@ -81,6 +83,48 @@ public class JobPostingController {
         return ResponseEntity.ok(appService.getByStudent(studentId));
     }
 
+    @GetMapping("/applications/student/{studentId}/interviews")
+    public ResponseEntity<List<ScheduledInterviewDTO>> getStudentInterviews(@PathVariable Long studentId) {
+        List<ScheduledInterviewDTO> result = appService.getByStudent(studentId).stream()
+            .filter(a -> "InterviewScheduled".equals(a.getStatus()))
+            .map(a -> {
+                ScheduledInterviewDTO dto = new ScheduledInterviewDTO();
+                dto.setApplicationId(a.getId());
+                dto.setJobId(a.getJobId());
+                dto.setStudentId(a.getStudentId());
+                dto.setStudentName(a.getStudentName());
+                dto.setStudentDepartment(a.getStudentDepartment());
+                dto.setStatus(a.getStatus());
+                dto.setAppliedAt(a.getAppliedAt());
+                dto.setInterviewDate(a.getInterviewDate());
+                dto.setInterviewTime(a.getInterviewTime());
+                dto.setInterviewMode(a.getInterviewMode());
+                dto.setInterviewMeetLink(a.getInterviewMeetLink());
+                dto.setInterviewVenue(a.getInterviewVenue());
+                dto.setInterviewNotes(a.getInterviewNotes());
+                jobService.getById(a.getJobId()).ifPresent(job -> {
+                    dto.setJobTitle(job.getTitle());
+                    dto.setCompany(job.getCompany());
+                    dto.setJobType(job.getType());
+                    dto.setLocation(job.getLocation());
+                    dto.setDuration(job.getDuration());
+                    dto.setStipend(job.getStipend());
+                    dto.setSkills(job.getSkills());
+                    dto.setDeadline(job.getDeadline());
+                    dto.setAlumniName(job.getAlumniName());
+                });
+                return dto;
+            }).collect(Collectors.toList());
+        return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/applications/{appId}")
+    public ResponseEntity<JobApplication> getApplication(@PathVariable Long appId) {
+        return appService.getById(appId)
+            .map(ResponseEntity::ok)
+            .orElse(ResponseEntity.notFound().build());
+    }
+
     // ── Step 4 & 7: Update status (Shortlisted / Rejected / Selected) ─────────
     @PatchMapping("/applications/{appId}/status")
     public ResponseEntity<JobApplication> updateStatus(@PathVariable Long appId,
@@ -114,12 +158,14 @@ public class JobPostingController {
     public ResponseEntity<JobApplication> scheduleInterview(@PathVariable Long appId,
                                                              @RequestBody Map<String, String> body) {
         JobApplication updated = appService.scheduleInterview(
-            appId, body.get("interviewDate"), body.get("interviewMode"));
+            appId, body.get("interviewDate"), body.get("interviewTime"),
+            body.get("interviewMode"), body.get("meetLink"), body.get("venue"), body.get("notes"));
         try {
             if (updated.getStudentId() != null) {
-                notifService.createForRole(updated.getStudentId(), "Student", "INTERVIEW_SCHEDULED",
-                    "Your interview is scheduled on " + body.get("interviewDate")
-                    + " (" + body.get("interviewMode") + "). Best of luck!");
+                String msg = "Your interview is scheduled on " + body.get("interviewDate")
+                    + " at " + body.get("interviewTime")
+                    + " (" + body.get("interviewMode") + "). Best of luck!";
+                notifService.createForRole(updated.getStudentId(), "Student", "INTERVIEW_SCHEDULED", msg);
             }
         } catch (Exception ignored) {}
         return ResponseEntity.ok(updated);

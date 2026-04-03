@@ -18,6 +18,8 @@ public class JobApplicationService {
 
     public List<JobApplication> getByStudent(Long studentId) { return repo.findByStudentId(studentId); }
 
+    public Optional<JobApplication> getById(Long id) { return repo.findById(id); }
+
     public Optional<JobApplication> getByJobAndStudent(Long jobId, Long studentId) {
         return repo.findByJobIdAndStudentId(jobId, studentId);
     }
@@ -38,10 +40,15 @@ public class JobApplicationService {
     }
 
     // Step 6: Schedule interview
-    public JobApplication scheduleInterview(Long id, String interviewDate, String interviewMode) {
+    public JobApplication scheduleInterview(Long id, String interviewDate, String interviewTime,
+                                             String interviewMode, String meetLink, String venue, String notes) {
         return repo.findById(id).map(a -> {
             a.setInterviewDate(interviewDate);
+            a.setInterviewTime(interviewTime);
             a.setInterviewMode(interviewMode);
+            a.setInterviewMeetLink(meetLink);
+            a.setInterviewVenue(venue);
+            a.setInterviewNotes(notes);
             a.setStatus("InterviewScheduled");
             return repo.save(a);
         }).orElseThrow(() -> new RuntimeException("Application not found"));

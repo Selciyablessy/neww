@@ -38,7 +38,6 @@ import AlumniWorkshop from "./Alumni/AlumniWorkshop";
 import FacultyDashboard from "./Faculty/FacultyDashboard";
 import ManageStudents from "./Faculty/ManageStudents";
 import AlumniInteraction from "./Faculty/AlumniInteraction";
-import ManageEvents from "./Faculty/ManageEvents";
 import FacultyWorkshop from "./Faculty/FacultyWorkshop";
 import MentorshipPanel from "./Faculty/MentorshipPanel";
 import FacultyProfile from "./Faculty/FacultyProfile";
@@ -153,7 +152,6 @@ function App() {
         <Route path="/manage-students" element={<ManageStudents />} />
         <Route path="/student/:id" element={<StudentView />} />
         <Route path="/alumni-interaction" element={<AlumniInteraction />} />
-        <Route path="/manage-events" element={<ManageEvents />} />
         <Route path="/faculty-workshops" element={<FacultyWorkshop />} />
         <Route path="/mentorship" element={<MentorshipPanel />} />
         <Route path="/faculty-profile" element={<FacultyProfile />} />

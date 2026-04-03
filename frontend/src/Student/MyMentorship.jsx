@@ -30,6 +30,7 @@ const MyMentorship = () => {
   const [scheduledSessions, setScheduledSessions] = useState([]);
   const [filter, setFilter] = useState("All");
   const [dateFilter, setDateFilter] = useState("");
+  const [sort, setSort] = useState("newest");
   const [page, setPage] = useState(1);
   const PER_PAGE = 5;
 
@@ -75,10 +76,14 @@ const MyMentorship = () => {
   const filters = ["All", "PendingFaculty", "PendingAlumni", "Accepted", "Completed"];
   const filterLabels = { All: "All", PendingFaculty: "Waiting", PendingAlumni: "Forwarded", Accepted: "Active", Completed: "Completed" };
 
-  const filtered = mentorships.filter(m => {
+  const filtered = [...mentorships].filter(m => {
     if (filter !== "All" && m.status !== filter) return false;
     if (dateFilter && m.createdAt && new Date(m.createdAt).toLocaleDateString() !== new Date(dateFilter).toLocaleDateString()) return false;
     return true;
+  }).sort((a, b) => {
+    if (sort === "newest") return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+    if (sort === "oldest") return new Date(a.createdAt || 0) - new Date(b.createdAt || 0);
+    return 0;
   });
 
   const totalPages = Math.ceil(filtered.length / PER_PAGE);
@@ -151,6 +156,17 @@ const MyMentorship = () => {
                 Clear
               </button>
             )}
+
+            {/* Divider */}
+            <div style={{ width: 1, height: 28, background: "#E5E7EB" }} />
+
+            {/* Sort */}
+            {[{ key: "newest", label: "Newest" }, { key: "oldest", label: "Oldest" }].map(s => (
+              <button key={s.key} onClick={() => { setSort(s.key); setPage(1); }}
+                style={{ padding: "6px 12px", borderRadius: 7, border: `1px solid ${sort === s.key ? "#1D546D" : "#E5E7EB"}`, background: sort === s.key ? "#1D546D" : "#fff", color: sort === s.key ? "#fff" : "#64748B", fontWeight: 700, fontSize: 12, cursor: "pointer" }}>
+                {s.label}
+              </button>
+            ))}
           </div>
         </div>
 
@@ -252,12 +268,21 @@ const MyMentorship = () => {
                                     <IcCal /> {new Date(s.scheduledAt).toLocaleString()}
                                   </p>
                                   {s.agenda && <p style={{ margin: 0, fontSize: 12, color: "#6B7280" }}>{s.agenda}</p>}
-                                  {s.meetLink && (
-                                    <a href={s.meetLink} target="_blank" rel="noreferrer"
-                                      style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "#1D546D", fontWeight: 600, textDecoration: "none", marginTop: 4 }}>
-                                      <IcLink /> Join Meeting
-                                    </a>
-                                  )}
+                  {s.meetLink && (() => {
+                                    const now = new Date();
+                                    const sessionTime = new Date(s.scheduledAt);
+                                    const isActive = now >= sessionTime;
+                                    return isActive ? (
+                                      <a href={s.meetLink} target="_blank" rel="noreferrer"
+                                        style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "#1D546D", fontWeight: 600, textDecoration: "none", marginTop: 4 }}>
+                                        <IcLink /> Join Meeting
+                                      </a>
+                                    ) : (
+                                      <span style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 12, color: "#94A3B8", fontWeight: 600, marginTop: 4, cursor: "not-allowed" }}>
+                                        <IcLink /> Join Meeting (available on {sessionTime.toLocaleDateString()})
+                                      </span>
+                                    );
+                                  })()}
                                 </div>
                                 <span style={{ fontSize: 11, fontWeight: 700, color: s.status === "Scheduled" ? "#7C3AED" : "#16A34A", background: s.status === "Scheduled" ? "#EDE9FE" : "#DCFCE7", padding: "4px 10px", borderRadius: 20, border: `1px solid ${s.status === "Scheduled" ? "#DDD6FE" : "#BBF7D0"}` }}>
                                   {s.status}

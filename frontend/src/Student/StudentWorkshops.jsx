@@ -315,12 +315,12 @@ const StudentWorkshops = () => {
 
   const [filterReg, setFilterReg] = useState("All");
 
-  const filteredWorkshops = workshops.filter(w => {
+  const filteredWorkshops = [...workshops].filter(w => {
     const closed = isRegistrationClosed(w) || w.workshopStatus === "Completed" || w.workshopStatus === "Ongoing";
     if (filterReg === "Open") return !closed;
     if (filterReg === "Closed") return closed;
     return true;
-  });
+  }).sort((a, b) => new Date(b.createdAt || b.date || 0) - new Date(a.createdAt || a.date || 0));
 
   const tabs = [{ key: "browse", label: "Browse Workshops" }, { key: "mine", label: `My Registrations (${myRegs.filter(reg => getWorkshopForReg(reg).title).length})` }];
 
@@ -402,11 +402,20 @@ const StudentWorkshops = () => {
                         {w.capacity && <Chip icon={<FiUsers size={11} />} text={`Capacity: ${w.capacity}`} />}
                       </div>
 
-                      {w.meetLink && registeredIds.has(w.id) && !isRegistrationClosed(w) && (
-                        <a href={w.meetLink} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "#1D546D", fontWeight: 600, textDecoration: "none" }}>
-                          <FiLink size={12} /> Join Link
-                        </a>
-                      )}
+                      {w.meetLink && registeredIds.has(w.id) && (() => {
+                        const now = new Date();
+                        const sessionTime = w.date ? new Date(w.time ? `${w.date}T${w.time}` : w.date) : null;
+                        const isActive = !sessionTime || now >= sessionTime;
+                        return isActive ? (
+                          <a href={w.meetLink} target="_blank" rel="noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "#1D546D", fontWeight: 600, textDecoration: "none" }}>
+                            <FiLink size={12} /> Join Link
+                          </a>
+                        ) : (
+                          <span style={{ display: "inline-flex", alignItems: "center", gap: 5, fontSize: 12, color: "#94A3B8", fontWeight: 600, cursor: "not-allowed" }}>
+                            <FiLink size={12} /> Join Link (available on {w.date})
+                          </span>
+                        );
+                      })()}
 
                       {w.description && <p style={{ margin: 0, fontSize: 13, color: "#475569", lineHeight: 1.6 }}>{w.description}</p>}
 
@@ -464,7 +473,7 @@ const StudentWorkshops = () => {
             <EmptyState title="No registrations yet" sub="Browse and register for workshops above." />
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-              {myRegs.filter(reg => getWorkshopForReg(reg).title).map((reg) => {
+              {[...myRegs].filter(reg => getWorkshopForReg(reg).title).sort((a, b) => new Date(b.registeredAt || 0) - new Date(a.registeredAt || 0)).map((reg) => {
                 const w = getWorkshopForReg(reg);
                 return (
                   <div key={reg.id} style={{ background: "#fff", borderRadius: 16, border: "1px solid #E5E7EB", overflow: "hidden", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>

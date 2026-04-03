@@ -30,11 +30,10 @@ const FacultyHeader = () => {
 
   const navItems = [
     { label: "Dashboard",        path: "/faculty-dashboard" },
+    { label: "Mentorship Panel", path: "/mentorship" },
+    { label: "Workshops",        path: "/faculty-workshops" },
     { label: "Students",         path: "/manage-students" },
     { label: "Alumni",           path: "/alumni-interaction" },
-    { label: "Workshops",        path: "/faculty-workshops" },
-    { label: "Manage Events",    path: "/manage-events" },
-    { label: "Mentorship Panel", path: "/mentorship" },
   ];
 
   const allPages = [

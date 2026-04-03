@@ -153,21 +153,36 @@ export default function StudentDashboard() {
 
       <main style={{ padding: "32px 40px 48px", maxWidth: 1250, margin: "0 auto" }}>
 
-        {/* ── MENTOR BANNER ── */}
-        {mentor && (
-          <div style={{ background: "linear-gradient(135deg, #041822 0%, #1D546D 100%)", borderRadius: 16, padding: "22px 28px", marginBottom: 28, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16, boxShadow: "0 8px 32px rgba(4,24,34,0.18)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-              <div style={{ width: 52, height: 52, borderRadius: "50%", background: "rgba(255,255,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, color: "#fff", fontWeight: 700, flexShrink: 0, border: "2px solid rgba(255,255,255,0.25)" }}>
+        {/* ── STUDENT INFO + MENTOR CARD ── */}
+        <div style={{ background: "linear-gradient(135deg, #041822 0%, #1D546D 100%)", borderRadius: 16, padding: "22px 28px", marginBottom: 28, display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 16, boxShadow: "0 8px 32px rgba(4,24,34,0.18)" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
+            <div style={{ width: 52, height: 52, borderRadius: "50%", background: "rgba(255,255,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 22, color: "#fff", fontWeight: 700, flexShrink: 0, border: "2px solid rgba(255,255,255,0.25)" }}>
+              {student.name?.charAt(0).toUpperCase()}
+            </div>
+            <div>
+              <p style={{ margin: 0, fontSize: 18, fontWeight: 800, color: "#fff" }}>{student.name}</p>
+              <p style={{ margin: "2px 0 0", fontSize: 12, color: "rgba(255,255,255,0.6)" }}>{student.email}</p>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 8 }}>
+                {student.department && <span style={{ fontSize: 11, padding: "3px 10px", borderRadius: 20, background: "rgba(255,255,255,0.12)", color: "#E2E8F0", fontWeight: 600 }}>{student.department}</span>}
+                {student.year && <span style={{ fontSize: 11, padding: "3px 10px", borderRadius: 20, background: "rgba(255,255,255,0.12)", color: "#E2E8F0", fontWeight: 600 }}>{student.year}</span>}
+                {student.batch && <span style={{ fontSize: 11, padding: "3px 10px", borderRadius: 20, background: "rgba(255,255,255,0.12)", color: "#E2E8F0", fontWeight: 600 }}>Batch {student.batch}</span>}
+                {student.registerNumber && <span style={{ fontSize: 11, padding: "3px 10px", borderRadius: 20, background: "rgba(255,255,255,0.12)", color: "#E2E8F0", fontWeight: 600 }}>{student.registerNumber}</span>}
+              </div>
+            </div>
+          </div>
+          {mentor && (
+            <div style={{ display: "flex", alignItems: "center", gap: 12, background: "rgba(255,255,255,0.08)", borderRadius: 12, padding: "12px 18px", border: "1px solid rgba(255,255,255,0.15)" }}>
+              <div style={{ width: 40, height: 40, borderRadius: "50%", background: "rgba(255,255,255,0.15)", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 16, color: "#fff", fontWeight: 700, flexShrink: 0, border: "2px solid rgba(255,255,255,0.25)" }}>
                 {mentor.name?.charAt(0).toUpperCase()}
               </div>
               <div>
-                <p style={{ margin: 0, fontSize: 11, color: "#94C5D1", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1.2 }}>Your Assigned Faculty Mentor</p>
-                <p style={{ margin: "4px 0 0", fontSize: 18, fontWeight: 700, color: "#fff" }}>{mentor.name}</p>
+                <p style={{ margin: 0, fontSize: 11, color: "#94C5D1", fontWeight: 700, textTransform: "uppercase", letterSpacing: 1 }}>Faculty Mentor</p>
+                <p style={{ margin: "2px 0 0", fontSize: 14, fontWeight: 700, color: "#fff" }}>{mentor.name}</p>
               </div>
+              <span style={{ fontSize: 11, padding: "4px 12px", borderRadius: 20, background: "rgba(16,185,129,0.2)", color: "#6EE7B7", fontWeight: 700, border: "1px solid rgba(16,185,129,0.3)", marginLeft: 4 }}>✓ Assigned</span>
             </div>
-            <span style={{ fontSize: 12, padding: "6px 16px", borderRadius: 20, background: "rgba(16,185,129,0.2)", color: "#6EE7B7", fontWeight: 700, border: "1px solid rgba(16,185,129,0.3)" }}>✓ Mentor Assigned</span>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* ── STAT CARDS ── */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 18, marginBottom: 32 }}>
@@ -201,10 +216,10 @@ export default function StudentDashboard() {
             <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 18 }}>
               <div style={{ width: 4, height: 24, borderRadius: 4, background: "linear-gradient(180deg, #1D546D, #5F9598)" }} />
               <h2 style={{ margin: 0, fontSize: 20, fontWeight: 700, color: C.primary }}>My Certificates</h2>
-              <span style={{ fontSize: 12, padding: "3px 12px", borderRadius: 20, background: "#EEF4F7", color: "#1D546D", fontWeight: 700, border: "1px solid #C7DDE6" }}>{certificates.length} Earned</span>
+              <span style={{ fontSize: 12, padding: "3px 12px", borderRadius: 20, background: "#EEF4F7", color: "#1D546D", fontWeight: 700, border: "1px solid #C7DDE6" }}>{certificates.filter(reg => getWorkshop(reg.workshopId).title).length} Earned</span>
             </div>
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: 16 }}>
-              {certificates.map(reg => {
+              {certificates.filter(reg => getWorkshop(reg.workshopId).title).map(reg => {
                 const w = getWorkshop(reg.workshopId);
                 return (
                   <div key={reg.id} style={{ background: C.card, borderRadius: 16, border: `1px solid ${C.border}`, overflow: "hidden", boxShadow: "0 2px 12px rgba(0,0,0,0.06)" }}>
@@ -215,7 +230,7 @@ export default function StudentDashboard() {
                           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="6"/><path d="M15.477 12.89L17 22l-5-3-5 3 1.523-9.11"/></svg>
                         </div>
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: C.primary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{w.title || `Workshop #${reg.workshopId}`}</p>
+                          <p style={{ margin: 0, fontSize: 14, fontWeight: 700, color: C.primary, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{w.title}</p>
                           <p style={{ margin: "2px 0 0", fontSize: 11, color: C.muted }}>{w.topic || ""}</p>
                         </div>
                       </div>
